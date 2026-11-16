@@ -1,0 +1,105 @@
+.warehouse-header-title {
+  color: #22334a;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.warehouse-header-title b {
+  color: #2f7cf6;
+}
+.ant-pro-global-header-right-content:has(.warehouse-header-actions) {
+  min-width: 0 !important;
+  max-width: calc(100vw - 330px);
+}
+.warehouse-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 12px;
+  max-width: calc(100vw - 330px);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.warehouse-header-actions::-webkit-scrollbar {
+  display: none;
+}
+.warehouse-header-actions:focus-visible {
+  outline: 2px solid #2f7cf6;
+  outline-offset: 2px;
+}
+.warehouse-status-chip,
+.warehouse-live-plc {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: #eef2f8;
+  color: #7a8aa0;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.warehouse-header-user {
+  cursor: pointer;
+  font-family: inherit;
+}
+.warehouse-header-user:hover {
+  background: #e5ecf7;
+  color: #2f7cf6;
+}
+.warehouse-header-user:focus-visible {
+  outline: 2px solid #2f7cf6;
+  outline-offset: -2px;
+}
+.warehouse-status-dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #18a866;
+  box-shadow: 0 0 6px #18a866;
+}
+.warehouse-status-dot.busy {
+  background: #e8890c;
+  box-shadow: 0 0 6px #e8890c;
+}
+.warehouse-status-dot.unknown {
+  background: #9db1c7;
+  box-shadow: none;
+}
+.warehouse-header-clock {
+  flex-shrink: 0;
+  min-width: 150px;
+  color: #7a8aa0;
+  font-size: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.warehouse-live-plc .ant-btn {
+  color: #2f7cf6 !important;
+  padding: 0;
+  height: auto;
+}
+@media (max-width: 1000px) {
+  .warehouse-header-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 768px) {
+  .ant-pro-global-header-right-content:has(.warehouse-header-actions) {
+    max-width: calc(100vw - 100px);
+  }
+  .warehouse-header-actions {
+    max-width: calc(100vw - 100px);
+    margin-right: 0;
+  }
+  .warehouse-header-title {
+    display: none;
+  }
+}

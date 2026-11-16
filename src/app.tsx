@@ -1,11 +1,11 @@
 import logoPng from '@/assets/logo.png';
 import ExceptionBadge from '@/components/exception-badge';
 import { ExceptionNotification } from '@/components/exception-notification';
-import { PLCStatus } from '@/components/PLC-status';
+import WarehouseHeader from '@/components/warehouse-header';
 import { UserModule } from '@/store/modules/user';
 import requestConfig from '@/utils/request';
 import { history, Link, RunTimeLayoutConfig } from '@umijs/max';
-import { App, Avatar, Space, Tooltip } from 'antd';
+import { App, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import React from 'react';
 import defaultSettings from '../config/defaultSettings';
@@ -16,6 +16,7 @@ const settings = {
   ...defaultSettings,
   logo: <img src={logoPng} alt="logo" style={{ width: 36, height: 36, marginLeft: 8, marginRight: 10 }} />,
 };
+const siteTitle = typeof settings.title === 'string' ? settings.title : '海峡金成品立体库';
 
 export async function getInitialState() {
   const { pathname } = window.location;
@@ -79,16 +80,14 @@ const LogoutButton: React.FC = () => {
   };
 
   return (
-    <a
+    <button
+      type="button"
       onClick={handleLogout}
-      className="text-white cursor-pointer flex items-center text-[13px] h-[35px] py-[8px] px-[14px] rounded-[10px]"
-      style={{
-        backgroundColor: 'rgba(255,255,255,0.15)',
-        transition: 'background-color 0.2s',
-      }}
+      className="warehouse-status-chip warehouse-header-user"
+      title="点击退出登录"
     >
-      退出
-    </a>
+      <span aria-hidden="true">👤</span> {UserModule?.username || '未登录'} · 退出
+    </button>
   );
 };
 
@@ -96,7 +95,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
   return {
     ...initialState?.settings,
     siderWidth: 200,
-    headerTitleRender: (logo, title) => (
+    headerTitleRender: () => (
       <Tooltip
         placement="right"
         title={
@@ -108,7 +107,16 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
         }
         color="blue"
       >
-        <span className="text-[20px] font-[600] text-white">{title}</span>
+        <span className="warehouse-header-title">
+          {siteTitle.endsWith('立体库') ? (
+            <>
+              {siteTitle.slice(0, -3)}
+              <b>立体库</b>
+            </>
+          ) : (
+            siteTitle
+          )}
+        </span>
       </Tooltip>
     ),
     menuItemRender: (item, defaultDom) => {
@@ -121,19 +129,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
         </Link>
       );
     },
-    actionsRender: () => (
-      <Space key="user-actions" size={16} align="center" className=" mr-[24px] ">
-        <PLCStatus />
-        <div
-          className="h-[40px] flex items-center gap-[8px] text-[14px] py-[6px] px-[14px] rounded-[20px]"
-          style={{ backgroundColor: 'rgba(255, 255, 255, 0.15)' }}
-        >
-          <Avatar icon={'👤'} size={28} style={{ backgroundColor: 'rgba(255,255,255,0.2)' }} />
-          <span className="text-white text-[14px]">{UserModule?.username || '未登录'}</span>
-        </div>
-        <LogoutButton />
-      </Space>
-    ),
+    actionsRender: () => <WarehouseHeader user={<LogoutButton />} />,
     waterMarkProps:
       process.env.REACT_APP_ENV === 'dev'
         ? { content: '开发环境', gapX: 100, gapY: 100 }

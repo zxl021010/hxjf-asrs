@@ -13,11 +13,11 @@ export default {
       bgLayout: '#F0F2F5',
     },
     header: {
-      colorBgHeader: '#1677ff',
-      colorHeaderTitle: '#ffffff',
-      colorTextMenu: 'rgba(255, 255, 255, 0.7)',
-      colorTextMenuActive: '#ffffff',
-      heightLayoutHeader: 64,
+      colorBgHeader: '#ffffff',
+      colorHeaderTitle: '#22334a',
+      colorTextMenu: '#7a8aa0',
+      colorTextMenuActive: '#2f7cf6',
+      heightLayoutHeader: 60,
     },
     sider: {
       colorBgMenuItemSelected: '#E6F4FF',
