@@ -10,24 +10,16 @@ declare namespace UserAPI {
   /** 登录响应数据 */
   interface LoginVO {
     /** 访问令牌 */
-    token: string;
+    token?: string;
     /** 用户ID */
-    userId: number;
+    userId?: number;
     /** 用户名 */
-    username: string;
-  }
-
-  /** 当前用户信息 */
-  interface AdminSelfInfoDTO {
-    /** 用户ID */
-    id: number;
-    /** 系统编码 */
-    systemCode: string;
-    /** 姓名 */
-    name: string;
-    /** 手机号 */
-    phone: string;
-    /** 权限列表 */
-    authority: string[];
+    username?: string;
+    /** 角色ID */
+    roleId?: number;
+    /** 角色名称 */
+    roleName?: string;
+    /** 权限码列表 */
+    permissions?: string[];
   }
 }

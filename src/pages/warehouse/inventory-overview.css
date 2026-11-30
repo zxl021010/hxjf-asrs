@@ -1,0 +1,40 @@
+.inventory-overview .demo-toolbar h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.inventory-overview .ant-alert {
+  margin-bottom: 16px;
+}
+.inventory-content {
+  min-height: 220px;
+}
+.inventory-detail-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.inventory-overview .demo-stat-card > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inventory-slot-status {
+  font-size: 12px;
+}
+.inventory-overview .demo-tray.disabled,
+.inventory-overview .demo-tray.unknown {
+  background: #edf0f4;
+  border-color: #8c98a8;
+  color: #697586;
+}
+.inventory-overview .demo-job-badge {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inventory-overview .demo-info-row > div {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .inventory-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

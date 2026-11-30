@@ -1,10 +1,17 @@
 import { UserModule } from '@/store/modules/user';
 import type { AxiosRequestConfig, AxiosResponse } from '@umijs/max';
-import { request as service } from '@umijs/max';
+import { history } from '@umijs/max';
 import { message } from 'antd';
 import type { RequestConfig } from 'umi';
 
 const excludeTokenRegex = /^\/?(public|expose)\/?(.*)/;
+
+function redirectToLogin() {
+  void UserModule.resetToken();
+  if (window.location.pathname !== '/login') {
+    history.replace('/login');
+  }
+}
 
 interface ApiResponseData {
   code?: number;
@@ -26,11 +33,12 @@ export const request: RequestConfig = {
   requestInterceptors: [
     [
       (config: AxiosRequestConfig): AxiosRequestConfig => {
-        if (config.url && config.url?.match(excludeTokenRegex)) {
+        if (config.url === '/wms/auth/login' || (config.url && config.url.match(excludeTokenRegex))) {
           return config;
         }
-        if (config.headers && UserModule.token) {
-          config.headers.Authorization = `${UserModule?.token?.tokenType} ${UserModule?.token?.accessToken}`;
+        if (UserModule.token?.accessToken) {
+          config.headers = config.headers || {};
+          config.headers.Authorization = `Bearer ${UserModule.token.accessToken}`;
         }
         return config;
       },
@@ -42,12 +50,11 @@ export const request: RequestConfig = {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (response: any) => {
         const res = response as AxiosResponse<ApiResponseData>;
-        if (
-          res.status === 200 &&
-          (res.config.baseURL || '').indexOf('auth') === -1 &&
-          res?.data?.code &&
-          res?.data?.code !== 200
-        ) {
+        if (res.data?.code === 401) {
+          redirectToLogin();
+          return Promise.reject(new Error(res.data.msg || '登录已失效，请重新登录'));
+        }
+        if (res.status === 200 && res?.data?.code && res?.data?.code !== 200) {
           message.open({ content: res.data.msg, type: 'error' });
         }
         return response;
@@ -58,44 +65,11 @@ export const request: RequestConfig = {
         if (err?.response) {
           const response = err.response;
           if (response.status === 401) {
-            if (UserModule.token && localStorage.getItem('accessToken')) {
-              try {
-                const res = await UserModule.RefreshToken();
-                if (res.code === '200') {
-                  const url = err.config?.url;
-                  if (!url) {
-                    throw new Error('retry: original request url is missing');
-                  }
-                  const retryRequest = await service(url, {
-                    baseURL: err.config?.baseURL,
-                    headers: err.config?.headers,
-                    method: err.config?.method,
-                    data: err.config?.data,
-                    params: err.config?.params,
-                    getResponse: true,
-                  });
-                  return { message: '重试请求', name: 'retryRequest', ...retryRequest };
-                } else {
-                  throw new Error('refresh: token is undefined!');
-                }
-              } catch (retryErr: unknown) {
-                try {
-                  if (!(retryErr as ExtendedError)?.alreadyHandler) {
-                    await message.loading('登录失效，需要重新登录, 即将跳转登录页面', 3);
-                    await UserModule.resetToken();
-                    location.reload();
-                  }
-                } catch (e) {
-                  return Promise.reject(e);
-                }
-              }
-            } else {
-              await UserModule.resetToken();
-              location.reload();
-            }
+            redirectToLogin();
+            return Promise.reject(error);
           } else if (response.status === 403) {
-            await message.loading('未登录, 即将跳转登录页面', 3);
-            location.reload();
+            message.open({ content: '没有权限执行此操作', type: 'error' });
+            return Promise.reject(error);
           } else if (response.status === 500) {
             message.open({ content: '服务器异常', type: 'error' });
             err.alreadyHandler = true;

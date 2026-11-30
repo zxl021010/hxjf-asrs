@@ -1,10 +1,13 @@
-import { saveSku } from '@/features/wms-demo/operations';
-import { update } from '@/features/wms-demo/store';
-import type { Product } from '@/features/wms-demo/types';
-import { Alert, Form, Input, InputNumber, Modal } from 'antd';
-import { useState } from 'react';
-export default function SkuForm({ product, onClose }: { product?: Product; onClose: () => void }) {
-  const [form] = Form.useForm();
+import { saveSku, SKU_QUERY_KEY } from '@/services/sku/skuAPI';
+import { useMutation, useQueryClient } from '@umijs/max';
+import { Alert, App, Form, Input, InputNumber, Modal } from 'antd';
+import { useRef, useState } from 'react';
+export default function SkuForm({ product, onClose }: { product?: SkuAPI.FgSkuRespVO; onClose: () => void }) {
+  const [form] = Form.useForm<SkuAPI.FgSkuSaveReqVO>();
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
+  const mutation = useMutation({ mutationFn: saveSku });
+  const submitting = useRef(false);
   const [error, setError] = useState('');
   return (
     <Modal
@@ -12,36 +15,51 @@ export default function SkuForm({ product, onClose }: { product?: Product; onClo
       title={product ? '编辑产品' : '新增产品'}
       okText="保存"
       cancelText="取消"
-      onCancel={onClose}
+      confirmLoading={mutation.isPending}
+      cancelButtonProps={{ disabled: mutation.isPending }}
+      maskClosable={false}
+      onCancel={() => {
+        if (!submitting.current) onClose();
+      }}
       onOk={async () => {
+        if (submitting.current) return;
+        submitting.current = true;
+        setError('');
         try {
           const values = await form.validateFields();
-          update((s) => saveSku(s, values, product?.code));
+          await mutation.mutateAsync(values);
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: SKU_QUERY_KEY }),
+            queryClient.invalidateQueries({ queryKey: ['inventory', 'slots'] }),
+          ]);
+          message.success('保存成功');
           onClose();
         } catch (e) {
           if (e instanceof Error) setError(e.message);
+        } finally {
+          submitting.current = false;
         }
       }}
     >
       <Form
         form={form}
         layout="vertical"
-        initialValues={product || { cap: 20, trayCount: 0, category: '投资金' }}
+        initialValues={product || { cap: 20, trayCount: 0, cat: '投资金' }}
         onValuesChange={() => setError('')}
       >
         {[
           { name: 'goods', label: '商品', placeholder: '如：金条' },
-          { name: 'category', label: '品类', placeholder: '如：投资金' },
+          { name: 'cat', label: '品类', placeholder: '如：投资金' },
           { name: 'spec', label: '规格', placeholder: '如：100g' },
-          { name: 'code', label: '产品编码', placeholder: '如：AU-100G' },
+          { name: 'skuCode', label: '产品编码', placeholder: '如：AU-100G' },
         ].map((f) => (
           <Form.Item
             key={f.name}
             name={f.name}
             label={f.label}
-            rules={[{ required: true, whitespace: true, message: `请输入${f.label}` }]}
+            rules={f.name === 'skuCode' ? [{ required: true, whitespace: true, message: `请输入${f.label}` }] : []}
           >
-            <Input placeholder={f.placeholder} maxLength={80} disabled={f.name === 'code' && !!product} />
+            <Input placeholder={f.placeholder} maxLength={80} disabled={f.name === 'skuCode' && !!product} />
           </Form.Item>
         ))}
         <Form.Item

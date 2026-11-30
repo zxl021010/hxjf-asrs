@@ -23,31 +23,3 @@ export async function getUserInfo(): Promise<ApiResponse<UserAPI.LoginVO>> {
     method: 'GET',
   });
 }
-
-/** qrcode登录/获取二维码票据 */
-export async function getLoginQrCode(clientId: string) {
-  return request('/v1/connect/qrcode/session', {
-    method: 'POST',
-    baseURL: process.env.AUTH_BASE_URL,
-    data: {
-      clientId,
-    },
-  });
-}
-
-/** qrcode登录/查询登录状态 */
-export async function getLoginStatus(qrcodeId: string) {
-  return request(`/v1/connect/qrcode/status/${qrcodeId}`, {
-    method: 'GET',
-    baseURL: process.env.AUTH_BASE_URL,
-  });
-}
-
-/** qrcode登录/扫码成功跳转 */
-export async function QrcodeLogin(data: { clientId: string; grantType: string; code?: string; refreshToken?: string }) {
-  return request(`/v1/auth/token`, {
-    method: 'POST',
-    baseURL: process.env.AUTH_BASE_URL,
-    data,
-  });
-}

@@ -28,7 +28,6 @@ export default defineConfig({
     'process.env.REACT_APP_VERSION': REACT_APP_VERSION,
     'process.env.REACT_APP_TIME': REACT_APP_TIME,
     'process.env.API_BASE_URL': env.API_BASE_URL,
-    'process.env.AUTH_BASE_URL': env.AUTH_BASE_URL,
     'process.env.SITE_NAME': env.SITE_NAME,
     'process.env.LOGIN_TITLE': env.LOGIN_TITLE,
     'process.env.LOGO_PNG': env.LOGO_PNG,

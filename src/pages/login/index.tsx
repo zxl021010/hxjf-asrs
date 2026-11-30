@@ -1,18 +1,18 @@
 import { UserModule } from '@/store/modules/user';
-import { history } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
 import { App, Button, Form, Input } from 'antd';
 import React, { useState } from 'react';
 
 interface LoginFormValues {
   readonly username: string;
   readonly password: string;
-  readonly role: string;
 }
 
 const LoginPage: React.FC = () => {
   const [form] = Form.useForm<LoginFormValues>();
   const [loading, setLoading] = useState(false);
   const { message } = App.useApp();
+  const { setInitialState } = useModel('@@initialState');
 
   const handleSubmit = async (values: LoginFormValues) => {
     setLoading(true);
@@ -22,12 +22,15 @@ const LoginPage: React.FC = () => {
         password: values.password,
       });
       if (res?.code === 200) {
+        const currentUser = await UserModule.GetUserInfo();
+        await setInitialState((state) => (state ? { ...state, currentUser } : state));
         message.success('登录成功');
         history.replace('/');
       } else {
         message.error(res?.msg || '登录失败');
       }
     } catch (err: unknown) {
+      await UserModule.resetToken();
       message.error((err as Error)?.message || '网络异常，请稍后重试');
     } finally {
       setLoading(false);
@@ -64,13 +67,7 @@ const LoginPage: React.FC = () => {
           {process.env.SITE_NAME || '海峡金成品立体库'}
         </div>
         <div className="text-center text-[13px] text-[#64748B] mb-[32px]">智能仓储管理系统</div>
-        <Form<LoginFormValues>
-          form={form}
-          layout="vertical"
-          requiredMark={false}
-          initialValues={{ role: 'OPERATOR' }}
-          onFinish={handleSubmit}
-        >
+        <Form<LoginFormValues> form={form} layout="vertical" requiredMark={false} onFinish={handleSubmit}>
           <Form.Item name="username" label="用户名" rules={[{ required: true, message: '请输入用户名' }]}>
             <Input
               placeholder="请输入用户名"
