@@ -1,0 +1,69 @@
+.count-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  color: #7a8aa0;
+  font-size: 12px;
+}
+.count-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.count-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.count-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.count-cell {
+  color: #22334a;
+  text-align: left;
+  border: 1.5px solid var(--count-color);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--count-color) 15%, white), white 80%);
+  cursor: pointer;
+  min-height: 94px;
+  font: inherit;
+}
+.count-cell:hover:not(:disabled) {
+  box-shadow: 0 2px 8px #22334a20;
+  transform: translateY(-1px);
+}
+.count-cell:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.count-cell b,
+.count-cell span,
+.count-cell strong,
+.count-cell em {
+  display: block;
+}
+.count-cell span {
+  color: #7a8aa0;
+  font-size: 11px;
+  margin: 3px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.count-cell strong {
+  font-size: 16px;
+}
+.count-cell small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.count-cell em {
+  font-size: 10px;
+  font-style: normal;
+  margin-top: 3px;
+  color: #7a8aa0;
+}

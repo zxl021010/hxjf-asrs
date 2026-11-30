@@ -1,0 +1,23 @@
+.wms-exception-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wms-exception-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: white;
+  border: 1px solid #dde4ee;
+  border-left: 4px solid #e8890c;
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.wms-exception-card.resolved {
+  border-left-color: #18a866;
+}
+.wms-exception-card p {
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
