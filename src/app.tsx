@@ -1,7 +1,7 @@
 import logoPng from '@/assets/logo.png';
 import ExceptionBadge from '@/components/exception-badge';
-import { ExceptionNotification } from '@/components/exception-notification';
 import WarehouseHeader from '@/components/warehouse-header';
+import { DemoRuntime } from '@/features/wms-demo/store';
 import { UserModule } from '@/store/modules/user';
 import requestConfig from '@/utils/request';
 import { history, Link, RunTimeLayoutConfig } from '@umijs/max';
@@ -121,7 +121,7 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
     ),
     menuItemRender: (item, defaultDom) => {
       if (!item.path) return defaultDom;
-      const isException = item.path === '/exception';
+      const isException = item.path === '/exceptions';
       return (
         <Link to={item.path} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {defaultDom}
@@ -140,5 +140,5 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
 };
 
 export function rootContainer(container: React.ReactNode): React.ReactNode {
-  return React.createElement(React.Fragment, null, React.createElement(ExceptionNotification), container);
+  return React.createElement(React.Fragment, null, React.createElement(DemoRuntime), container);
 }

@@ -1,19 +1,10 @@
 import { defineConfig } from '@umijs/max';
-import devEnv from './env.dev';
-import prodEnv from './env.prod';
-import testEnv from './env.test';
+import env, { appEnv } from './env';
 import proxy from './proxy';
 import routes from './routes';
 
-const { REACT_APP_ENV, REACT_APP_VERSION, REACT_APP_TIME } = process.env;
-
-type EnvConfig = Record<string, Record<string, string>>;
-
-const env: EnvConfig = {
-  dev: devEnv,
-  prod: prodEnv,
-  test: testEnv,
-};
+const { REACT_APP_VERSION, REACT_APP_TIME } = process.env;
+const REACT_APP_ENV = appEnv;
 export default defineConfig({
   title: '海峡金成品立体库',
   antd: {
@@ -31,12 +22,17 @@ export default defineConfig({
   manifest: {
     basePath: '/',
   },
-  proxy: proxy.dev,
+  proxy,
   define: {
     'process.env.REACT_APP_ENV': REACT_APP_ENV,
     'process.env.REACT_APP_VERSION': REACT_APP_VERSION,
     'process.env.REACT_APP_TIME': REACT_APP_TIME,
-    ...(REACT_APP_ENV && env[REACT_APP_ENV] ? env[REACT_APP_ENV] : devEnv),
+    'process.env.API_BASE_URL': env.API_BASE_URL,
+    'process.env.AUTH_BASE_URL': env.AUTH_BASE_URL,
+    'process.env.SITE_NAME': env.SITE_NAME,
+    'process.env.LOGIN_TITLE': env.LOGIN_TITLE,
+    'process.env.LOGO_PNG': env.LOGO_PNG,
+    'process.env.FAVICON_ICON': env.FAVICON_ICON,
   },
   npmClient: 'npm',
   extraBabelPlugins: [...(REACT_APP_ENV === 'dev' || REACT_APP_ENV === 'test' ? [] : ['transform-remove-console'])],

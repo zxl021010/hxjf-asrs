@@ -16,20 +16,54 @@ export default [
   },
   {
     path: '/task',
+    redirect: '/records',
+  },
+  {
+    path: '/records',
     name: '出入库记录',
     icon: 'SwapOutlined',
-    component: '@/pages/task',
+    component: '@/pages/records',
+  },
+  {
+    path: '/stocktake',
+    name: '库存盘点',
+    icon: 'AuditOutlined',
+    component: '@/pages/stocktake',
+  },
+  {
+    path: '/skus',
+    name: '产品规格',
+    icon: 'TagsOutlined',
+    component: '@/pages/skus',
+  },
+  {
+    path: '/orders',
+    name: '订单管理',
+    icon: 'ProfileOutlined',
+    component: '@/pages/orders',
   },
   {
     path: '/exception',
+    redirect: '/exceptions',
+  },
+  {
+    path: '/exceptions',
     name: '异常',
     icon: 'WarningOutlined',
-    component: '@/pages/exception',
+    component: '@/pages/exceptions',
   },
   {
     path: '/log',
+    redirect: '/logs',
+  },
+  {
+    path: '/logs',
     name: '操作日志',
     icon: 'FileTextOutlined',
-    component: '@/pages/log',
+    component: '@/pages/logs',
+  },
+  {
+    path: '/overview',
+    redirect: '/warehouse',
   },
 ];

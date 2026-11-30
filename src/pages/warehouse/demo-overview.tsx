@@ -1,12 +1,13 @@
+import { confirmJob, takeEmptyTray as finishEmptyTray, markFault, submitDirect } from '@/features/wms-demo/operations';
+import { resetDemo as resetAllDemo, update, useWmsDemo } from '@/features/wms-demo/store';
 import { ArrowLeftOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { useModel } from '@umijs/max';
 import { Alert, App, Button, Empty, Input, Modal, Progress, Table, Tag } from 'antd';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { OrderIntent } from './components/demo-order-modal';
 import DemoOrderModal from './components/demo-order-modal';
 import type { DemoJob, DemoTray, OrderItem } from './demo-model';
-import { allocate, createDemo, DEMO_SKUS, finishJob, isActiveJob, timestamp, trayStatus } from './demo-model';
+import { isActiveJob, trayStatus } from './demo-model';
 import './demo-overview.css';
 
 const STATUS = {
@@ -19,11 +20,6 @@ const STATUS = {
   active: { label: '执行中', color: '#e8890c' },
 };
 type StatusKey = keyof typeof STATUS;
-interface DemoState {
-  trays: DemoTray[];
-  jobs: DemoJob[];
-  sequence: number;
-}
 const jobLabel = (job: DemoJob) => (job.replenish ? '补货' : job.kind === 'inbound' ? '入库' : '出库');
 const Info: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="demo-info-row">
@@ -34,13 +30,7 @@ const Info: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
 
 const DemoOverview: React.FC = () => {
   const { message, modal } = App.useApp();
-  const setDeviceStatus = useModel('warehouse-demo-status', (model) => model.setStatus);
-  const [state, setState] = useState<DemoState>(() => ({ trays: createDemo(), jobs: [], sequence: 1 }));
-  const latest = useRef(state);
-  const commit = (next: DemoState) => {
-    latest.current = next;
-    setState(next);
-  };
+  const state = useWmsDemo();
   const [filter, setFilter] = useState<StatusKey>('all');
   const [column, setColumn] = useState(0);
   const [keyword, setKeyword] = useState('');
@@ -49,49 +39,19 @@ const DemoOverview: React.FC = () => {
   const [intent, setIntent] = useState<OrderIntent>();
   const [recordsOpen, setRecordsOpen] = useState(false);
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      const current = latest.current;
-      let trays = current.trays;
-      let changed = false;
-      const jobs = current.jobs.map((job) => {
-        if (!isActiveJob(job) || job.phase === '端盘中' || job.due > Date.now()) return job;
-        changed = true;
-        if (job.phase === '执行中') return { ...job, phase: '端盘中' as const, due: 0 };
-        if (job.phase === '飞拍中') return { ...job, phase: '回库中' as const, due: Date.now() + 1600 };
-        trays = trays.map((tray) => (tray.id === job.trayId ? finishJob(tray, job) : tray));
-        return { ...job, phase: job.cancelled ? ('已取消' as const) : ('已完成' as const), due: 0 };
-      });
-      if (changed) commit({ ...current, jobs, trays });
-    }, 300);
-    return () => window.clearInterval(interval);
-  }, []);
-
   const activeJobs = useMemo(
     () => new Map(state.jobs.filter(isActiveJob).map((job) => [job.trayId, job])),
     [state.jobs],
-  );
-  const outerBusy = [...activeJobs.values()].some((job) => job.kind === 'inbound');
-  const innerBusy = [...activeJobs.values()].some((job) => job.kind === 'outbound');
-  const cameraBusy = [...activeJobs.values()].some((job) => job.phase === '飞拍中');
-  useEffect(() => {
-    setDeviceStatus({ outerBusy, innerBusy, cameraBusy });
-  }, [outerBusy, innerBusy, cameraBusy, setDeviceStatus]);
-  useEffect(
-    () => () => {
-      setDeviceStatus({ outerBusy: false, innerBusy: false, cameraBusy: false });
-    },
-    [setDeviceStatus],
   );
   const selected = state.trays.find((tray) => tray.id === selectedId);
   const selectedJob = selected && activeJobs.get(selected.id);
   const totals = useMemo(
     () =>
-      DEMO_SKUS.map((sku) => ({
+      state.skus.map(({ name: sku }) => ({
         sku,
         qty: state.trays.filter((t) => t.sku === sku).reduce((sum, t) => sum + t.qty, 0),
       })),
-    [state.trays],
+    [state.trays, state.skus],
   );
   const searched = state.trays.filter((tray) => {
     const term = keyword.trim().toLowerCase();
@@ -121,53 +81,30 @@ const DemoOverview: React.FC = () => {
 
   const submitOrder = (orderNo: string, items: OrderItem[]) => {
     if (!intent) return;
-    const current = latest.current;
-    const documentNo =
-      orderNo || `${intent.kind === 'inbound' ? 'DX' : 'CK'}-DEMO-${String(current.sequence).padStart(5, '0')}`;
-    if (current.jobs.some((job) => job.orderNo === documentNo)) throw new Error('该订单已提交，请使用新的订单编号');
-    const plans = allocate(current.trays, current.jobs, intent.kind, items, intent.target?.id);
-    const jobs: DemoJob[] = plans.map((plan, i) => ({
-      ...plan,
-      id: `${current.sequence}-${i}`,
-      kind: intent.kind,
-      replenish: intent.replenish,
-      orderNo: documentNo,
-      phase: '执行中',
-      due: Date.now() + 1500,
-      created: timestamp(),
-    }));
-    commit({ ...current, jobs: [...jobs, ...current.jobs], sequence: current.sequence + 1 });
+    update((current) => submitDirect(current, intent.kind, orderNo, items, intent.target?.id, intent.replenish));
     setIntent(undefined);
     setSelectedId(undefined);
     resetFilters();
     setFilter('active');
-    message.success(`演示任务已创建，分配 ${plans.length} 个货盘；到达出库端后请点击货盘继续操作`);
+    message.success('演示任务已创建，可在订单管理和出入库记录中查看；到达出库端后请点击货盘继续操作');
   };
 
   const progressJob = (id: string, cancelled = false) => {
-    const current = latest.current;
-    const job = current.jobs.find((value) => value.id === id);
-    if (!job || !['执行中', '端盘中'].includes(job.phase) || (!cancelled && job.phase !== '端盘中')) return;
-    commit({
-      ...current,
-      jobs: current.jobs.map((value) =>
-        value.id === id
-          ? { ...value, cancelled, phase: cancelled ? '回库中' : '飞拍中', due: Date.now() + 1500 }
-          : value,
-      ),
-    });
+    try {
+      update((current) => confirmJob(current, id, cancelled));
+    } catch (error) {
+      message.error((error as Error).message);
+      return;
+    }
     message.info(cancelled ? '取消任务，货盘原样回库，库存不变' : '正在模拟飞拍识别，随后完成回库');
   };
   const takeEmptyTray = (job: DemoJob) => {
-    const current = latest.current;
-    const active = current.jobs.find((value) => value.id === job.id);
-    const tray = current.trays.find((value) => value.id === job.trayId);
-    if (!active || active.phase !== '端盘中' || !tray || tray.qty !== 0 || active.kind !== 'outbound') return;
-    commit({
-      ...current,
-      trays: current.trays.map((value) => (value.id === tray.id ? finishJob(value, active) : value)),
-      jobs: current.jobs.map((value) => (value.id === job.id ? { ...value, phase: '已完成', due: 0 } : value)),
-    });
+    try {
+      update((current) => finishEmptyTray(current, job.id));
+    } catch (error) {
+      message.error((error as Error).message);
+      return;
+    }
     message.success('空盘已离架（演示）');
   };
   const changeFault = (tray: DemoTray) => {
@@ -177,24 +114,22 @@ const DemoOverview: React.FC = () => {
       okText: '确认',
       cancelText: '取消',
       onOk: () => {
-        const current = latest.current;
-        commit({
-          ...current,
-          trays: current.trays.map((t) =>
-            t.id === tray.id ? { ...t, fault: !t.fault, offline: true, updated: timestamp() } : t,
-          ),
-        });
+        try {
+          update((current) => markFault(current, tray.id));
+        } catch (error) {
+          message.error((error as Error).message);
+        }
       },
     });
   };
   const resetDemo = () =>
     modal.confirm({
       title: '重置演示数据？',
-      content: '将恢复初始库存并清空本页的演示任务。',
+      content: '将恢复全部菜单的初始库存、订单、盘点和日志数据。',
       okText: '重置',
       cancelText: '取消',
       onOk: () => {
-        commit({ trays: createDemo(), jobs: [], sequence: 1 });
+        resetAllDemo();
         resetFilters();
         setSelectedId(undefined);
       },
@@ -384,7 +319,7 @@ const DemoOverview: React.FC = () => {
                           </Button>
                           <Button
                             className="demo-green-button"
-                            disabled={selected.qty >= selected.capacity}
+                            disabled={selected.qty >= selected.capacity || !selected.sku}
                             onClick={() => setIntent({ kind: 'inbound', target: selected, replenish: true })}
                           >
                             ➕ 补货
@@ -392,6 +327,9 @@ const DemoOverview: React.FC = () => {
                         </>
                       )}
                     </div>
+                    {!selected.sku && (
+                      <p className="demo-muted">该空盘未绑定产品。可进行空盘出入库；放入商品前请在产品规格中绑定。</p>
+                    )}
                     {selected.qty >= selected.capacity && <p className="demo-muted">该货盘已满，无法继续补货。</p>}
                   </>
                 )}
@@ -551,7 +489,7 @@ const DemoOverview: React.FC = () => {
           onCancel={() => setRecordsOpen(false)}
           className="warehouse-demo-modal"
         >
-          <Alert type="info" showIcon message="仅显示当前页面的演示任务，与系统真实出入库记录相互独立。" />
+          <Alert type="info" showIcon message="演示任务与出入库记录、订单管理、操作日志同步更新。" />
           <Table
             rowKey="id"
             dataSource={state.jobs}

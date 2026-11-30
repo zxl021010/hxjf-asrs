@@ -1,7 +1,7 @@
+import { useWmsDemo } from '@/features/wms-demo/store';
 import { Alert, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import type { DemoTray, JobKind, OrderItem } from '../demo-model';
-import { DEMO_SKUS } from '../demo-model';
 
 export interface OrderIntent {
   kind: JobKind;
@@ -25,17 +25,19 @@ const SAMPLE_ORDERS: Record<string, OrderItem[]> = {
 };
 
 const DemoOrderModal: React.FC<Props> = ({ intent, onClose, onSubmit }) => {
+  const { skus } = useWmsDemo();
   const { kind, target, replenish } = intent;
   const inbound = kind === 'inbound';
   const title = replenish ? '补货' : inbound ? '入库' : target ? '触发出库' : '出库';
-  const emptyOutbound = !inbound && target?.qty === 0;
+  const emptyOutbound = (!inbound && target?.qty === 0) || (!!target && !target.sku);
   const [form] = Form.useForm();
   const [error, setError] = useState('');
   const submitting = useRef(false);
   const orderNo = Form.useWatch('orderNo', form);
   const items: OrderItem[] = Form.useWatch('items', form) ?? [];
   const sampleNo = inbound ? 'DX-DEMO-IN-001' : 'CK-DEMO-OUT-001';
-  const matchingOrder = !target && orderNo?.trim() === sampleNo;
+  const sampleAvailable = SAMPLE_ORDERS[sampleNo].every((item) => skus.some((sku) => sku.name === item.sku));
+  const matchingOrder = !target && sampleAvailable && orderNo?.trim() === sampleNo;
 
   useEffect(() => {
     if (matchingOrder) form.setFieldsValue({ items: SAMPLE_ORDERS[sampleNo].map((item) => ({ ...item })) });
@@ -119,7 +121,7 @@ const DemoOrderModal: React.FC<Props> = ({ intent, onClose, onSubmit }) => {
             />
           </Form.Item>
         )}
-        {!target && (
+        {!target && sampleAvailable && (
           <div className="demo-sample-order">
             演示订单：
             <Button type="link" size="small" onClick={() => form.setFieldsValue({ orderNo: sampleNo })}>
@@ -148,7 +150,7 @@ const DemoOrderModal: React.FC<Props> = ({ intent, onClose, onSubmit }) => {
                           aria-label={`商品规格 ${name + 1}`}
                           placeholder="请选择商品规格"
                           disabled={!!target || matchingOrder}
-                          options={DEMO_SKUS.map((sku) => ({ label: sku, value: sku }))}
+                          options={skus.map((sku) => ({ label: sku.name, value: sku.name }))}
                         />
                       </Form.Item>
                       <Form.Item
@@ -195,7 +197,11 @@ const DemoOrderModal: React.FC<Props> = ({ intent, onClose, onSubmit }) => {
           </>
         )}
         {target?.offline && inbound && <p className="demo-muted">填写 0 件可将空盘重新入库。</p>}
-        {emptyOutbound && <p className="demo-muted">货盘送到出库端后，确认离架或选择回库。</p>}
+        {emptyOutbound && (
+          <p className="demo-muted">
+            {inbound ? '此货盘未绑定产品，本次仅将空盘回库，不增加库存。' : '货盘送到出库端后，确认离架或选择回库。'}
+          </p>
+        )}
         {error && <Alert type="error" showIcon message={error} />}
       </Form>
     </Modal>

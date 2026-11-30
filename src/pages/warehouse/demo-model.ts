@@ -90,7 +90,7 @@ export function allocate(
   );
   eligible.forEach((t) => remaining.set(t.id, kind === 'inbound' ? t.capacity - t.qty : t.qty));
   for (const item of items) {
-    if (!item.sku || !Number.isInteger(item.qty) || item.qty < 0) throw new Error('请选择商品并填写整数件数');
+    if (!Number.isInteger(item.qty) || item.qty < 0) throw new Error('请选择商品并填写整数件数');
     if (item.qty === 0) {
       if (
         !target ||
@@ -103,6 +103,7 @@ export function allocate(
       allocation.set(target.id, 0);
       continue;
     }
+    if (!item.sku) throw new Error('请先为货盘绑定产品');
     let left = item.qty;
     for (const t of eligible) {
       if (t.sku !== item.sku) continue;

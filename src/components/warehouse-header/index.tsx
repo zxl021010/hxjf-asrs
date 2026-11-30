@@ -1,7 +1,7 @@
-import { useLocation, useModel } from '@umijs/max';
+import { useWmsDemo } from '@/features/wms-demo/store';
+import { isActiveJob } from '@/pages/warehouse/demo-model';
 import { Tooltip } from 'antd';
 import React, { useEffect, useState } from 'react';
-import { PLCStatus } from '../PLC-status';
 import './style.css';
 
 const clockFormat = new Intl.DateTimeFormat('zh-CN', {
@@ -43,19 +43,19 @@ const StatusChip: React.FC<{ label: string; busy?: boolean; unknown?: boolean; t
 );
 
 const WarehouseHeader: React.FC<{ user: React.ReactNode }> = ({ user }) => {
-  const { pathname } = useLocation();
-  const isDemo = pathname === '/warehouse';
-  const { status } = useModel('warehouse-demo-status');
+  const { jobs, rounds } = useWmsDemo();
+  const active = jobs.filter(isActiveJob);
+  const counting = rounds[0]?.mode === 'auto' && rounds[0].items.some((i) => i.status === '未盘');
+  const status = {
+    outerBusy: !!counting || active.some((j) => j.kind === 'inbound'),
+    innerBusy: !!counting || active.some((j) => j.kind === 'outbound'),
+    cameraBusy: !!counting || active.some((j) => j.phase === '飞拍中'),
+  };
+  const isDemo = true;
   return (
     <div className="warehouse-header-actions" role="group" aria-label="用户、设备状态与北京时间" tabIndex={0}>
       {user}
-      {isDemo ? (
-        <StatusChip label="PLC 已连接" title="演示模式：模拟 PLC 连接" />
-      ) : (
-        <span className="warehouse-live-plc">
-          <PLCStatus />
-        </span>
-      )}
+      <StatusChip label="PLC 已连接（模拟）" title="演示模式：模拟 PLC 连接" />
       <StatusChip
         label={`外臂 ${isDemo ? (status.outerBusy ? '运行中' : '空闲') : '未接入'}`}
         busy={isDemo && status.outerBusy}

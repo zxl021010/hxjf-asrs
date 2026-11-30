@@ -1,10 +1,12 @@
-const proxy: Record<string, Record<string, { target: string; changeOrigin: boolean }>> = {
-  dev: {
-    '/api': {
-      target: 'http://wms-mng-test.wgit123.com',
-      changeOrigin: true,
-    },
-  },
-};
+import env from './env';
+
+const proxy = env.API_PROXY_TARGET
+  ? {
+      '/api': {
+        target: env.API_PROXY_TARGET,
+        changeOrigin: true,
+      },
+    }
+  : {};
 
 export default proxy;
