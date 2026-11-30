@@ -25,7 +25,9 @@ const InventoryOverview: React.FC = () => {
   const [column, setColumn] = useState(0);
   const [keyword, setKeyword] = useState('');
   const [skuFilter, setSkuFilter] = useState<string>();
-  const [selectedKey, setSelectedKey] = useState<string>();
+  const [selectedKey, setSelectedKey] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get('slotCode') || undefined,
+  );
   const [tasksOpen, setTasksOpen] = useState(false);
   const [operation, setOperation] = useState<InventoryOperation>();
   const query = useQuery({

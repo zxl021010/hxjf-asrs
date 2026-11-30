@@ -31,6 +31,13 @@ export default [
     component: '@/pages/stocktake',
   },
   {
+    path: '/skus/trays',
+    name: '关联货盘',
+    hideInMenu: true,
+    parentKeys: ['/skus'],
+    component: '@/pages/skus/sku-trays',
+  },
+  {
     path: '/skus',
     name: '产品规格',
     icon: 'TagsOutlined',

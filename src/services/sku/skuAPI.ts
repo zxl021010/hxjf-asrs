@@ -3,6 +3,23 @@ import type { RequestOptions } from '../api-response';
 
 export const SKU_QUERY_KEY = ['inventory', 'skus'] as const;
 
+export async function bindSkuTray(skuCode: string, slotCode: string): Promise<void> {
+  if (!skuCode?.trim() || !slotCode?.trim()) throw new Error('请选择品类和货盘');
+  const res = await request<SkuAPI.Result<boolean>>(
+    `/admin/fg/sku/bind?skuCode=${encodeURIComponent(skuCode)}&slotCode=${encodeURIComponent(slotCode)}`,
+    { method: 'POST' },
+  );
+  if (res?.code !== 200) throw new Error(res?.msg || '绑定失败');
+}
+
+export async function unbindSkuTray(slotCode: string): Promise<void> {
+  if (!slotCode?.trim()) throw new Error('请选择货盘');
+  const res = await request<SkuAPI.Result<boolean>>(`/admin/fg/sku/unbind?slotCode=${encodeURIComponent(slotCode)}`, {
+    method: 'POST',
+  });
+  if (res?.code !== 200) throw new Error(res?.msg || '解绑失败');
+}
+
 export async function getSkuList(options?: RequestOptions): Promise<SkuAPI.FgSkuRespVO[]> {
   const res = await request<SkuAPI.Result<SkuAPI.FgSkuRespVO[]>>('/admin/fg/sku/list', { ...options, method: 'GET' });
   if (res?.code !== 200) throw new Error(res?.msg || '获取品类列表失败');

@@ -1,16 +1,14 @@
 import WmsPage, { NoData } from '@/components/wms-page';
 import { getSkuList, SKU_QUERY_KEY } from '@/services/sku/skuAPI';
-import { useQuery } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import { Alert, App, Button, Input, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import SkuForm from './sku-form';
-import SkuTrays from './sku-trays';
 
 export default function SkusPage() {
   const { modal } = App.useApp();
   const [keyword, setKeyword] = useState('');
   const [editing, setEditing] = useState<SkuAPI.FgSkuRespVO | null>();
-  const [trays, setTrays] = useState<SkuAPI.FgSkuRespVO>();
   const [page, setPage] = useState(1);
   const query = useQuery({ queryKey: SKU_QUERY_KEY, queryFn: ({ signal }) => getSkuList({ signal }), retry: false });
   const skus = query.data ?? [];
@@ -89,7 +87,12 @@ export default function SkusPage() {
               title: '操作',
               render: (_, s) => (
                 <Space size={0}>
-                  <Button type="link" size="small" onClick={() => setTrays(s)}>
+                  <Button
+                    type="link"
+                    size="small"
+                    disabled={!s.skuCode}
+                    onClick={() => history.push(`/skus/trays?skuCode=${encodeURIComponent(s.skuCode!)}`)}
+                  >
                     货盘
                   </Button>
                   <Button type="link" size="small" onClick={() => setEditing(s)}>
@@ -116,7 +119,6 @@ export default function SkusPage() {
         />
       </section>
       {editing !== undefined && <SkuForm product={editing ?? undefined} onClose={() => setEditing(undefined)} />}
-      {trays && <SkuTrays product={trays} onClose={() => setTrays(undefined)} />}
     </WmsPage>
   );
 }

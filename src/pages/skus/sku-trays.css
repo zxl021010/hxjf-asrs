@@ -1,0 +1,109 @@
+.sku-trays-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.sku-trays-sub {
+  color: #7a8aa0;
+  font-size: 13px;
+}
+.sku-trays-card {
+  background: #fff;
+  border: 1px solid #dde4ee;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.sku-trays-page .ant-alert {
+  margin-bottom: 14px;
+}
+.sku-trays-section-title {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.sku-trays-section-title > span {
+  font-weight: 400;
+  font-size: 12px;
+  color: #7a8aa0;
+}
+.sku-trays-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sku-trays-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 18px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.sku-trays-bound {
+  background: rgba(35, 124, 240, 0.1);
+  border: 1px solid #2f7cf6;
+}
+.sku-trays-code,
+.sku-trays-unbind {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.sku-trays-code {
+  color: #2f7cf6;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sku-trays-qty {
+  color: #7a8aa0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sku-trays-free {
+  background: #eef2f8;
+  border: 1px dashed #dde4ee;
+  color: #7a8aa0;
+  cursor: pointer;
+}
+.sku-trays-free:hover:not(:disabled) {
+  border-color: #2f7cf6;
+  color: #2f7cf6;
+}
+.sku-trays-free:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sku-trays-fault {
+  font-size: 10px;
+  color: #e24040;
+  margin-left: 4px;
+}
+.sku-trays-unbind {
+  color: #7a8aa0;
+}
+.sku-trays-unbind:hover:not(:disabled) {
+  color: #e24040;
+}
+.sku-trays-unbind:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.sku-trays-empty {
+  color: #7a8aa0;
+  font-size: 13px;
+}
+.sku-trays-confirm p {
+  color: #7a8aa0;
+  font-size: 13px;
+}
+.sku-trays-confirm b {
+  color: #22334a;
+}
