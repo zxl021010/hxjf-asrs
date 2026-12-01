@@ -1,3 +1,6 @@
+.logs-modules {
+  margin-bottom: 14px;
+}
 .wms-log-list {
   display: flex;
   flex-direction: column;

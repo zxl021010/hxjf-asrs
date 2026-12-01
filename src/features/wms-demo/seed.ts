@@ -49,14 +49,7 @@ export function createState(): State {
         created,
       },
     ],
-    logs: jobs.map((j) => ({
-      id: `LOG-${j.id}`,
-      module: 'IN',
-      level: '成功',
-      content: `演示入库单 ${j.orderNo} 完成，货盘 ${trays.find((t) => t.id === j.trayId)!.code} 入库 ${j.qty} 件`,
-      operator: '演示管理员',
-      created,
-    })),
+    logs: [],
     exceptions: trays
       .filter((t) => t.fault)
       .map((t) => ({
