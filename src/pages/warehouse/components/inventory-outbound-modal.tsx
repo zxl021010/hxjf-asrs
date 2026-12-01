@@ -128,7 +128,7 @@ export default function InventoryOutboundModal({ skus, onClose }: { skus: SkuAPI
           >
             取消
           </Button>
-          <Button type="primary" danger aria-label="确认" disabled={busy} loading={busy} onClick={() => void submit()}>
+          <Button type="primary" aria-label="确认" disabled={busy} loading={busy} onClick={() => void submit()}>
             确认
           </Button>
         </>
