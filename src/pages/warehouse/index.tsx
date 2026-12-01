@@ -63,7 +63,7 @@ const InventoryOverview: React.FC = () => {
   return (
     <PageContainer pageHeaderRender={false}>
       <main className="warehouse-demo inventory-overview" aria-busy={query.isFetching}>
-        <div className="demo-toolbar">
+        <div className={`demo-toolbar${selectedKey ? ' inventory-detail-toolbar' : ''}`}>
           {selectedKey ? (
             <Button icon={<ArrowLeftOutlined />} onClick={() => setSelectedKey(undefined)}>
               返回

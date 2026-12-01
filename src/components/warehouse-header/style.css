@@ -68,6 +68,10 @@
   background: #e8890c;
   box-shadow: 0 0 6px #e8890c;
 }
+.warehouse-status-dot.offline {
+  background: #e24040;
+  box-shadow: 0 0 6px #e24040;
+}
 .warehouse-status-dot.unknown {
   background: #9db1c7;
   box-shadow: none;

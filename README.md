@@ -55,6 +55,10 @@ npm run build
 
 配置覆盖顺序为 `.env` → 对应环境文件 → `.env.local` → 对应环境的 `.local` 文件，后者优先。例如 `.env.development.local` 可覆盖个人开发接口，所有 `.local` 文件均不提交 Git。修改环境文件后重启开发服务器或重新构建；注入前端的配置对浏览器可见，请勿填写密钥。加载器使用 Node.js 内置的 `.env` 解析功能，遵循项目的 Node.js 22/24 要求。
 
+## 设备状态灯
+
+页头通过 `GET /admin/fg/device/status` 每 10 秒查询设备状态，沿用统一 Bearer Token。`plcConnected` 表示 PLC 探活结果，`inbound`、`outbound` 的 `online`/`busy`/`alarm` 分别映射外臂、内臂的在线、执行中和报警状态，`flyCamStatus` 显示飞拍仪在线、离线或未知；悬停可查看网关说明和机械臂状态说明。查询失败或响应格式异常时状态显示未知，恢复后更新；离开页面时取消请求，不再使用演示任务推算设备状态。
+
 ## 库存盘点
 
 库存盘点通过 `GET /admin/fg/stocktake/page`、`GET /admin/fg/stocktake/{roundNo}`、`GET /admin/fg/stocktake/verify/page` 和 `GET /admin/fg/slot/list` 展示真实轮次、明细、待核实项和格位，每 15 秒刷新。当前轮次和最近完成轮次的明细用于网格着色，历史轮次中仍待核实的项也可通过网格处理。
