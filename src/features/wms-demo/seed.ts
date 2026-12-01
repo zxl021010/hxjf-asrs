@@ -50,16 +50,7 @@ export function createState(): State {
       },
     ],
     logs: [],
-    exceptions: trays
-      .filter((t) => t.fault)
-      .map((t) => ({
-        id: `INITIAL-FAULT-${t.id}`,
-        category: 'PLC',
-        trayId: t.id,
-        message: `货盘 ${t.code} 故障离架，请检查设备后解除故障。`,
-        status: '待处理',
-        created,
-      })),
+    exceptions: [],
     rounds: [],
   };
 }

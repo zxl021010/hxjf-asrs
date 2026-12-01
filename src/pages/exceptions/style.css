@@ -1,23 +1,109 @@
 .wms-exception-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+.exceptions-tabs {
+  margin-bottom: 12px;
 }
 .wms-exception-card {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 12px;
   background: white;
   border: 1px solid #dde4ee;
-  border-left: 4px solid #e8890c;
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-left: 4px solid #7a8aa0;
+  border-radius: 10px;
+  padding: 12px 16px;
 }
-.wms-exception-card.resolved {
-  border-left-color: #18a866;
+.wms-exception-card.c-PLC {
+  border-left-color: #e24040;
+}
+.wms-exception-card.c-BIZ {
+  border-left-color: #e8890c;
+}
+.wms-exception-card.c-PD {
+  border-left-color: #2f7cf6;
+}
+.exception-card-content {
+  flex: 1;
+  min-width: 0;
+}
+.exception-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.exception-card-title b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.exception-card-title .ant-tag {
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #7a8aa0;
+  background: #eef2f8;
+}
+.exception-card-title .exception-open {
+  color: #e24040;
+  background: #e240401a;
+}
+.exception-card-title .exception-stage {
+  color: #2f7cf6;
+  background: #2f7cf614;
 }
 .wms-exception-card p {
-  margin: 10px 0;
+  margin: 5px 0;
   overflow-wrap: anywhere;
+}
+.wms-exception-card > .ant-btn {
+  flex-shrink: 0;
+}
+.exception-queue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dde4ee;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+.exception-queue span {
+  color: #7a8aa0;
+  font-size: 12px;
+}
+.exception-queue.red {
+  border-color: #e24040;
+  color: #e24040;
+  background: #e2404012;
+}
+.exception-queue.orange {
+  border-color: #e8890c;
+  color: #e8890c;
+  background: #e8890c14;
+}
+.exception-queue.gray {
+  color: #7a8aa0;
+  background: #fff;
+}
+.exception-action-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.exception-modal-description {
+  color: #7a8aa0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .exception-queue {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wms-exception-card {
+    padding: 12px;
+  }
 }

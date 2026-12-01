@@ -1,73 +1,47 @@
 import { request } from '@umijs/max';
-import { ApiResponse, PageResult, RequestOptions } from '../api-response';
+import type { ApiResponse, PageResult, RequestOptions } from '../api-response';
 
-/** 分页查询异常 */
+export const EXCEPTION_QUERY_KEY = ['exceptions'] as const;
 export async function getExceptionPage(
-  params: ExceptionAPI.ExceptionPageParams,
+  query: ExceptionAPI.PageQuery,
   options?: RequestOptions,
-): Promise<ApiResponse<PageResult<ExceptionAPI.ExceptionVO>>> {
-  return request<ApiResponse<PageResult<ExceptionAPI.ExceptionVO>>>('/exceptions/page', {
-    method: 'GET',
-    params,
-    ...(options || {}),
-  });
+): Promise<PageResult<ExceptionAPI.Exception>> {
+  const params = Object.entries(query)
+    .filter(([, value]) => value !== undefined && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&');
+  const response = await request<ApiResponse<PageResult<ExceptionAPI.Exception>>>(
+    `/admin/fg/exception/page?${params}`,
+    { ...options, method: 'GET' },
+  );
+  if (response?.code !== 200) throw new Error(response?.msg || '异常查询失败');
+  const data = response.data;
+  if (
+    !Array.isArray(data?.list) ||
+    !Number.isInteger(data.total) ||
+    data.total < 0 ||
+    data.list.some(
+      (item) =>
+        !item ||
+        !Number.isInteger(item.id) ||
+        typeof item.category !== 'string' ||
+        typeof item.status !== 'string' ||
+        (item.message != null && typeof item.message !== 'string'),
+    )
+  )
+    throw new Error('异常数据格式错误，请重试');
+  return data;
 }
-
-/** 异常详情 */
-export async function getExceptionDetail(
-  id: number,
-  options?: RequestOptions,
-): Promise<ApiResponse<ExceptionAPI.ExceptionDetailVO>> {
-  return request<ApiResponse<ExceptionAPI.ExceptionDetailVO>>(`/exceptions/${id}`, {
-    method: 'GET',
-    ...(options || {}),
-  });
-}
-
-/** 认领异常 */
-export async function claimException(id: number, options?: RequestOptions): Promise<ApiResponse<boolean>> {
-  return request<ApiResponse<boolean>>(`/exceptions/${id}/claim`, {
+export async function handleException(
+  exceptionId: number,
+  action: ExceptionAPI.Action,
+  remark?: string,
+): Promise<void> {
+  if (!Number.isInteger(exceptionId) || exceptionId < 0 || !['RETRY', 'RESEND'].includes(action))
+    throw new Error('请选择有效的异常和处理方式');
+  const response = await request<ApiResponse<boolean>>('/admin/fg/exception/handle', {
     method: 'POST',
-    ...(options || {}),
+    data: { exceptionId, action, ...(remark?.trim() ? { remark: remark.trim() } : {}) },
   });
-}
-
-/** 保存备注 */
-export async function remarkException(
-  params: ExceptionAPI.ExceptionRemarkParams,
-  options?: RequestOptions,
-): Promise<ApiResponse<boolean>> {
-  return request<ApiResponse<boolean>>(`/exceptions/${params.id}/remark`, {
-    method: 'POST',
-    params: { remark: params.remark },
-    ...(options || {}),
-  });
-}
-
-/** 解决异常 */
-export async function resolveException(
-  params: ExceptionAPI.ExceptionResolveParams,
-  options?: RequestOptions,
-): Promise<ApiResponse<boolean>> {
-  return request<ApiResponse<boolean>>(`/exceptions/${params.id}/resolve`, {
-    method: 'POST',
-    params: params.remark !== null ? { remark: params.remark } : undefined,
-    ...(options || {}),
-  });
-}
-
-/** 重试异常关联任务 */
-export async function retryException(id: number, options?: RequestOptions): Promise<ApiResponse<boolean>> {
-  return request<ApiResponse<boolean>>(`/exceptions/${id}/retry`, {
-    method: 'POST',
-    ...(options || {}),
-  });
-}
-
-/** 确认继续执行 */
-export async function continueException(id: number, options?: RequestOptions): Promise<ApiResponse<boolean>> {
-  return request<ApiResponse<boolean>>(`/exceptions/${id}/continue`, {
-    method: 'POST',
-    ...(options || {}),
-  });
+  if (response?.code !== 200 || response.data === false) throw new Error(response?.msg || '异常处理失败');
 }

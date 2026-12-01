@@ -1,11 +1,20 @@
-import { useWmsDemo } from '@/features/wms-demo/store';
+import { getExceptionCounts } from '@/services/exception/exception-summary';
+import { EXCEPTION_QUERY_KEY } from '@/services/exception/exceptionAPI';
+import { UserModule } from '@/store/modules/user';
+import { useQuery } from '@umijs/max';
 import { Badge } from 'antd';
 import React from 'react';
 
 const ExceptionBadge: React.FC = () => {
-  const { exceptions } = useWmsDemo();
-  const count = exceptions.filter((e) => e.status === '待处理').length;
-  return count > 0 ? <Badge status="error" style={{ marginLeft: 2 }} /> : null;
+  const query = useQuery({
+    queryKey: [...EXCEPTION_QUERY_KEY, 'counts'],
+    queryFn: ({ signal }) => getExceptionCounts(signal),
+    enabled: !!UserModule.token,
+    retry: false,
+    refetchInterval: 15000,
+  });
+  return !query.isError && (query.data?.open ?? 0) > 0 ? (
+    <Badge className="exception-menu-badge" status="error" style={{ marginLeft: 2 }} />
+  ) : null;
 };
-
 export default ExceptionBadge;
