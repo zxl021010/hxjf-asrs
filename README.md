@@ -55,6 +55,23 @@ npm run build
 
 配置覆盖顺序为 `.env` → 对应环境文件 → `.env.local` → 对应环境的 `.local` 文件，后者优先。例如 `.env.development.local` 可覆盖个人开发接口，所有 `.local` 文件均不提交 Git。修改环境文件后重启开发服务器或重新构建；注入前端的配置对浏览器可见，请勿填写密钥。加载器使用 Node.js 内置的 `.env` 解析功能，遵循项目的 Node.js 22/24 要求。
 
+## GitHub Actions 部署
+
+参照 `saas-background`，测试和生产均在 GitHub Actions 页面手动触发，不随代码推送自动部署：
+
+| 工作流 | 建议选择的分支 | 构建命令 | 部署目标 |
+| --- | --- | --- | --- |
+| `Deploy Test` | `test` | `npm run build:test` | `47.115.133.58:10745` 的 `/opt/html/wmsMng/` |
+| `Deploy Prod` | `main` | `npm run build` | `47.115.133.58:10745` 的 `/opt/html/wmsMng/` |
+
+在仓库 **Settings → Secrets and variables → Actions → Secrets** 设置 `DEPLOY_KEY`，内容为服务器 SSH 私钥。两个环境共用服务器、目录和密钥，SSH 用户均为 `root`，端口均为 `10745`，无需额外配置仓库变量。
+
+生产与测试部署会相互覆盖，站点运行最后一次部署的版本，请勿同时运行两个部署工作流。
+
+先将工作流提交到默认分支 `main`。当前尚无 `test` 分支，准备测试部署时，从包含工作流配置的提交创建并推送 `test` 分支，然后在 **Actions → Deploy Test → Run workflow** 选择 `test`。生产发布在 **Deploy Prod → Run workflow** 选择 `main`。工作流不限制分支，手动运行时可选择其他包含该工作流的分支。
+
+两个工作流沿用参考模板的步骤和 Actions 版本，使用 Node.js 22.14.0。当前项目为 Umi 单应用，使用 `npm ci` 和对应 npm 构建命令，产物目录为 `dist/`。部署使用 `rsync --delete`，目标目录应专用于本站点，目标中不在构建产物内的文件会被删除。
+
 ## 异常处理
 
 异常菜单使用 `GET /admin/fg/exception/page`，传入 `page`、`size`、`category=PLC|BIZ|PD`，按服务端总数分页。分类标签数量和菜单未处理角标来自同一接口；角标按 `status=OPEN` 查询，不使用本地模拟异常。

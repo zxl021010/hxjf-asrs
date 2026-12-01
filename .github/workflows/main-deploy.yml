@@ -1,0 +1,32 @@
+name: Deploy Prod
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy Prod
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v2
+      - uses: actions/setup-node@v1
+        with:
+          node-version: 22.14.0
+
+      - name: build prod
+        run: |
+          export NODE_OPTIONS="--max-old-space-size=8192"
+          npm ci
+          npm run build
+
+      - name: Deploy to Server
+        uses: burnett01/rsync-deployments@4.0
+        with:
+          switches: -avzr --delete --exclude=".git" --exclude=".github"
+          path: ./dist/
+          remote_path: /opt/html/wmsMng/
+          remote_host: 47.115.133.58
+          remote_user: root
+          remote_key: ${{ secrets.DEPLOY_KEY }}
+          remote_port: 10745
