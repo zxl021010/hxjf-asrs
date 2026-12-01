@@ -3,6 +3,14 @@ import type { RequestOptions } from '../api-response';
 
 export const SKU_QUERY_KEY = ['inventory', 'skus'] as const;
 
+export async function deleteSku(skuCode: string): Promise<void> {
+  if (!skuCode?.trim()) throw new Error('请选择品类');
+  const res = await request<SkuAPI.Result<boolean>>(`/admin/fg/sku/delete?skuCode=${encodeURIComponent(skuCode)}`, {
+    method: 'POST',
+  });
+  if (res?.code !== 200 || res.data === false) throw new Error(res?.msg || '删除品类失败');
+}
+
 export async function bindSkuTray(skuCode: string, slotCode: string): Promise<void> {
   if (!skuCode?.trim() || !slotCode?.trim()) throw new Error('请选择品类和货盘');
   const res = await request<SkuAPI.Result<boolean>>(

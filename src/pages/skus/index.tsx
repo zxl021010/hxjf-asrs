@@ -1,12 +1,17 @@
 import WmsPage, { NoData } from '@/components/wms-page';
-import { getSkuList, SKU_QUERY_KEY } from '@/services/sku/skuAPI';
-import { history, useQuery } from '@umijs/max';
-import { Alert, App, Button, Input, Space, Table, Tag } from 'antd';
-import { useState } from 'react';
+import { deleteSku, getSkuList, SKU_QUERY_KEY } from '@/services/sku/skuAPI';
+import { history, useMutation, useQuery, useQueryClient } from '@umijs/max';
+import { Alert, App, Button, Input, Modal, Space, Table, Tag } from 'antd';
+import { useRef, useState } from 'react';
 import SkuForm from './sku-form';
 
 export default function SkusPage() {
-  const { modal } = App.useApp();
+  const { message } = App.useApp();
+  const queryClient = useQueryClient();
+  const [deleting, setDeleting] = useState<SkuAPI.FgSkuRespVO>();
+  const [deleteError, setDeleteError] = useState('');
+  const deleteMutation = useMutation({ mutationFn: deleteSku });
+  const deletingRef = useRef(false);
   const [keyword, setKeyword] = useState('');
   const [editing, setEditing] = useState<SkuAPI.FgSkuRespVO | null>();
   const [page, setPage] = useState(1);
@@ -102,13 +107,11 @@ export default function SkusPage() {
                     type="link"
                     size="small"
                     danger
-                    onClick={() =>
-                      modal.info({
-                        title: `删除产品 ${[s.goods, s.spec].filter(Boolean).join(' ') || s.skuCode}？`,
-                        content: '删除接口尚未接入，未提交任何变更。',
-                        okText: '知道了',
-                      })
-                    }
+                    disabled={!s.skuCode?.trim()}
+                    onClick={() => {
+                      setDeleteError('');
+                      setDeleting(s);
+                    }}
                   >
                     删除
                   </Button>
@@ -118,6 +121,41 @@ export default function SkusPage() {
           ]}
         />
       </section>
+      <Modal
+        open={!!deleting}
+        title={`删除产品 ${[deleting?.goods, deleting?.spec].filter(Boolean).join(' ') || deleting?.skuCode || ''}？`}
+        okText="确认删除"
+        cancelText="取消"
+        okButtonProps={{ danger: true }}
+        confirmLoading={deleteMutation.isPending}
+        cancelButtonProps={{ disabled: deleteMutation.isPending }}
+        maskClosable={false}
+        onCancel={() => {
+          if (!deletingRef.current) setDeleting(undefined);
+        }}
+        onOk={async () => {
+          if (deletingRef.current || !deleting?.skuCode) return;
+          deletingRef.current = true;
+          setDeleteError('');
+          try {
+            await deleteMutation.mutateAsync(deleting.skuCode);
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: SKU_QUERY_KEY }),
+              queryClient.invalidateQueries({ queryKey: ['inventory', 'slots'] }),
+            ]);
+            setPage(1);
+            setDeleting(undefined);
+            message.success('删除成功');
+          } catch (error) {
+            setDeleteError(error instanceof Error ? error.message : '删除品类失败，请重试');
+          } finally {
+            deletingRef.current = false;
+          }
+        }}
+      >
+        <p>确认删除该品类（编码：{deleting?.skuCode}）？删除后无法恢复。</p>
+        {deleteError && <Alert type="error" showIcon message={deleteError} />}
+      </Modal>
       {editing !== undefined && <SkuForm product={editing ?? undefined} onClose={() => setEditing(undefined)} />}
     </WmsPage>
   );
