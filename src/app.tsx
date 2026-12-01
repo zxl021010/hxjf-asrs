@@ -1,6 +1,7 @@
 import logoPng from '@/assets/logo.png';
 import ExceptionBadge from '@/components/exception-badge';
 import WarehouseHeader from '@/components/warehouse-header';
+import { OrderHeldGuide } from '@/features/orders/held-guide';
 import { DemoRuntime } from '@/features/wms-demo/store';
 import { UserModule } from '@/store/modules/user';
 import requestConfig from '@/utils/request';
@@ -140,5 +141,11 @@ export const layout: RunTimeLayoutConfig = ({ initialState }) => {
 };
 
 export function rootContainer(container: React.ReactNode): React.ReactNode {
-  return React.createElement(React.Fragment, null, React.createElement(DemoRuntime), container);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(DemoRuntime),
+    React.createElement(OrderHeldGuide),
+    container,
+  );
 }

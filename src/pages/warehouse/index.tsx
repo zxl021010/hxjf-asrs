@@ -2,9 +2,9 @@ import { getSkuList, SKU_QUERY_KEY } from '@/services/sku/skuAPI';
 import { getSlotList } from '@/services/slot/slotAPI';
 import { ArrowLeftOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
+import { useLocation, useQuery } from '@umijs/max';
 import { Alert, Button, Empty, Input, Modal, Spin, Table, Tag } from 'antd';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { InventoryOperation } from './components/inventory-operation-modal';
 import InventoryOperationModal from './components/inventory-operation-modal';
 import InventoryOrderModal from './components/inventory-order-modal';
@@ -21,6 +21,7 @@ const Info: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
 );
 
 const InventoryOverview: React.FC = () => {
+  const location = useLocation();
   const [filter, setFilter] = useState<SlotFilter>('all');
   const [column, setColumn] = useState(0);
   const [keyword, setKeyword] = useState('');
@@ -29,6 +30,9 @@ const InventoryOverview: React.FC = () => {
     () => new URLSearchParams(window.location.search).get('slotCode') || undefined,
   );
   const [tasksOpen, setTasksOpen] = useState(false);
+  useEffect(() => {
+    setSelectedKey(new URLSearchParams(location.search).get('slotCode') || undefined);
+  }, [location.search]);
   const [operation, setOperation] = useState<InventoryOperation>();
   const query = useQuery({
     queryKey: ['inventory', 'slots'],

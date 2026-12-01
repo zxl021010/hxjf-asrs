@@ -50,6 +50,13 @@ export default [
     component: '@/pages/orders',
   },
   {
+    path: '/order-detail',
+    name: '订单详情',
+    hideInMenu: true,
+    parentKeys: ['/orders'],
+    component: '@/pages/orders/order-detail',
+  },
+  {
     path: '/exception',
     redirect: '/exceptions',
   },

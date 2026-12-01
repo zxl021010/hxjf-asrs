@@ -1,0 +1,129 @@
+.orders-page .wms-heading {
+  margin-bottom: 12px;
+}
+.orders-page .wms-heading h2 {
+  font-size: 16px;
+}
+.orders-page .wms-actions .ant-btn {
+  height: 36px;
+  border-radius: 10px;
+}
+.orders-page .orders-merge:not(:disabled) {
+  background: #18a866;
+  color: #fff;
+  border-color: #18a866;
+}
+.orders-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  border: 1px solid #dde4ee;
+  border-radius: 14px;
+  background: #fff;
+}
+.orders-filter .ant-input-affix-wrapper {
+  width: 180px;
+}
+.orders-filter .ant-select {
+  min-width: 125px;
+}
+.orders-filter .ant-picker {
+  width: 255px;
+}
+.orders-table {
+  padding: 8px 12px;
+}
+.orders-items {
+  color: #7a8aa0;
+  font-size: 12px;
+}
+.orders-progress {
+  color: #18a866;
+}
+.orders-status {
+  border: none;
+  border-radius: 10px;
+  background: #eef2f8;
+  color: #657994;
+}
+.orders-detail .wms-detail-list {
+  gap: 0;
+}
+.orders-detail .wms-detail-list > div {
+  padding: 8px 0;
+}
+.orders-detail .wms-detail-list > div:last-child {
+  border: 0;
+}
+.orders-detail .wms-panel {
+  padding: 14px 18px;
+}
+.orders-detail .order-section-heading {
+  margin-top: 12px;
+}
+.order-create-hero {
+  text-align: center;
+  padding: 12px 0 18px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.order-create-hero span {
+  display: block;
+  font-size: 38px;
+}
+.order-create .wms-form-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.order-create .wms-form-row .ant-form-item:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.order-create .wms-form-row .ant-input-number {
+  width: 100px;
+}
+.order-create .order-create-result {
+  text-align: center;
+  padding: 20px 0;
+}
+.order-create-result p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .orders-page .wms-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .orders-page .wms-actions {
+    width: 100%;
+  }
+  .orders-filter {
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+  .orders-filter .ant-select,
+  .orders-filter .ant-input-affix-wrapper {
+    width: 100%;
+    min-width: 0;
+  }
+  .orders-filter .ant-picker {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+  .orders-filter > .ant-btn {
+    min-width: 64px;
+    justify-self: start;
+  }
+  .orders-detail .wms-detail-list > div {
+    gap: 12px;
+    overflow-wrap: anywhere;
+  }
+  .order-create .wms-form-row .ant-input-number {
+    width: 75px;
+  }
+}

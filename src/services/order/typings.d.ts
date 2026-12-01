@@ -1,64 +1,69 @@
 declare namespace OrderAPI {
-  /** 订单来源 */
-  type OrderSource = 'MANUAL' | 'ERP';
+  type Kind = 'in' | 'out';
 
-  /** 订单类型 */
-  type OrderType = 'INBOUND' | 'OUTBOUND';
+  interface Item {
+    skuCode: string;
+    qty: number;
+    inboundQty?: number;
+    outQty?: number;
+  }
 
-  /** 订单状态 */
-  type OrderStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED' | 'EXCEPTION';
-
-  /** 入库请求 */
-  interface OrderInboundReqVO {
-    /** 货位号（唯一必填项） */
-    locationNo: string;
-    /** 来源：MANUAL人工/ERP，默认MANUAL */
-    source?: OrderSource;
-    /** ERP 订单号（source=ERP 时必填） */
+  interface Order {
     orderNo?: string;
-    /** 物品名称（source=MANUAL 且有货时填写） */
-    itemName?: string;
-    /** 物品重量(g)（source=MANUAL 且有货时填写） */
-    itemWeight?: number;
-    /** 备注 */
+    salesNo?: string;
+    status: string;
+    createTime: string | null;
+    inTime?: string | null;
+    outTime?: string | null;
+    remark?: string | null;
+    outQty?: number | null;
+    items?: Item[];
+    slots?: string[];
+  }
+
+  interface CreateRequest {
+    items: Item[];
+    orderNo?: string;
     remark?: string;
   }
 
-  /** 订单 */
-  interface OrderVO {
-    /** 订单ID */
-    id: number;
-    /** 订单号 */
-    orderNo: string;
-    /** 订单来源：MANUAL人工/ERP系统 */
-    source: OrderSource;
-    /** 订单类型：INBOUND入库/OUTBOUND出库 */
-    orderType: OrderType;
-    /** 订单状态：PENDING待处理/PROCESSING处理中/COMPLETED已完成/CANCELLED已取消/EXCEPTION异常 */
-    status: OrderStatus;
-    /** 物品名称 */
-    itemName: string;
-    /** 物品重量(g) */
-    itemWeight: number;
-    /** 物品数量 */
-    itemQuantity: number;
-    /** 操作人姓名 */
-    operatorName: string;
-    /** 操作人手机号 */
-    operatorPhone: string;
-    /** 备注 */
-    remark: string;
-    /** 创建时间 */
-    createTime: string;
+  interface PageQuery {
+    page: number;
+    size: number;
+    status?: string;
+    keyword?: string;
+    beginDate?: string;
+    endDate?: string;
   }
 
-  /** 入库结果 */
-  interface InboundResultVO {
-    /** 任务ID */
-    taskId: number;
-    /** 任务编号 */
+  interface Task {
     taskNo: string;
-    /** 关联订单信息（纯货位上架无订单数据时为 null） */
-    order: OrderVO | null;
+    taskType: string;
+    slotCode: string;
+    skuCode: string | null;
+    roundNo: string | null;
+    plannedQty: number | null;
+    actualQty: number | null;
+    beforeQty: number | null;
+    arm: string | null;
+    phase: string;
+    operationNo: string | null;
+    operator: string | null;
+    note: string | null;
+    errMsg: string | null;
+    createTime: string | null;
+    updateTime: string | null;
+    orderNos: string[] | null;
+    salesNos: string[] | null;
+  }
+
+  type Page<T> = import('../api-response').PageResult<T>;
+
+  interface TaskQuery {
+    page: number;
+    size: number;
+    orderNo?: string;
+    salesNo?: string;
+    active?: boolean;
   }
 }

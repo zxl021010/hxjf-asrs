@@ -55,6 +55,17 @@ npm run build
 
 配置覆盖顺序为 `.env` → 对应环境文件 → `.env.local` → 对应环境的 `.local` 文件，后者优先。例如 `.env.development.local` 可覆盖个人开发接口，所有 `.local` 文件均不提交 Git。修改环境文件后重启开发服务器或重新构建；注入前端的配置对浏览器可见，请勿填写密钥。加载器使用 Node.js 内置的 `.env` 解析功能，遵循项目的 Node.js 22/24 要求。
 
+## 订单管理
+
+订单管理按参考项目拆分为入库单和出库单，使用服务端分页和订单号、状态、创建日期筛选。入库单创建后立即提交，提交失败时保留生成的单号以便重试；销售单创建后为待出库，支持确认、继续出库及合并提交。只有待处理订单可以取消，合并入库只允许待处理订单，合并出库允许待处理及出库中的订单。
+
+- 入库单：`GET /admin/fg/inbound/page`、`GET /admin/fg/inbound/{orderNo}`、`POST /admin/fg/inbound/create`、`POST /admin/fg/inbound/{orderNo}/submit`、`POST /admin/fg/inbound/submit-merged`、`POST /admin/fg/inbound/{orderNo}/cancel`。
+- 销售单：以上同类接口使用 `/admin/fg/sales` 和 `salesNo`，合并接口提交单号数组。
+- 详情：`/order-detail?type=in|out&no=...`，通过 `GET /admin/fg/task/page` 的 `orderNo` 或 `salesNo` 参数分页查询关联任务。
+- 出库提交后每 3 秒查询相关单据的在途任务，货盘到位（`HELD`）后跳转 `/warehouse?slotCode=...`。合并提交跟踪所有选中的销售单，并在当前货盘仍待处理时保持该详情页面。
+
+旧 `/wms/orders/inbound` 接口、旧订单类型及依赖该类型的闲置入库组件已移除，订单页面不再读取本地演示订单。格位详情中的放货、取货及回库操作仍沿用库存模块，后续接口接入属于该模块。
+
 ## 目录结构
 
 产品规格页面使用 `GET /admin/fg/sku/list`，新增与编辑统一调用 `POST /admin/fg/sku/save`。编辑以 `skuCode` 标识品类；保存仅提交 `skuCode`、`goods`、`cat`、`spec`、`cap`、`trayCount`，成功后刷新品类与格位查询。库存总览、出入库选项、每盘容量及关联货盘使用真实品类数据。删除和手动绑定/解绑接口尚未提供，保留按钮并提示未提交。
