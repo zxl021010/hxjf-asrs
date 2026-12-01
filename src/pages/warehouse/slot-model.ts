@@ -35,6 +35,7 @@ const PHASE_LABELS: Record<SlotAPI.ActiveTaskPhase, string> = {
 };
 const TYPE_LABELS: Record<SlotAPI.ActiveTaskType, string> = {
   IN: '入库',
+  EMPTY_IN: '空盘入库',
   OUT: '出库',
   PD: '盘点',
   PD_TAKEOUT: '盘点取出',

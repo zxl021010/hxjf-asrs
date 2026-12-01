@@ -100,6 +100,11 @@ export async function submitOrder(kind: OrderAPI.Kind, no: string): Promise<stri
   return readTaskNumbers(response, '提交订单失败');
 }
 
+export async function outboundByInboundOrder(no: string): Promise<string[]> {
+  const response = await request<ApiResponse<string[]>>(`${orderPath('in', no)}/outbound`, { method: 'POST' });
+  return readTaskNumbers(response, '按入库单出库失败');
+}
+
 export async function submitMergedOrders(kind: OrderAPI.Kind, nos: string[]): Promise<string[]> {
   const distinctNos = Array.from(new Set(nos));
   if (distinctNos.length < 2 || !distinctNos.every(hasText)) throw new Error('请选择至少两张不同的订单');

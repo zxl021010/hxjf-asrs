@@ -12,7 +12,7 @@ declare namespace SlotAPI {
     | 'DONE'
     | 'FAILED'
     | 'IDLE';
-  type ActiveTaskType = 'IN' | 'OUT' | 'PD' | 'PD_TAKEOUT' | 'PD_RETURN' | 'REPLENISH';
+  type ActiveTaskType = 'IN' | 'EMPTY_IN' | 'OUT' | 'PD' | 'PD_TAKEOUT' | 'PD_RETURN' | 'REPLENISH';
 
   interface FgSlotRespVO {
     activeTaskPhase?: ActiveTaskPhase | null;

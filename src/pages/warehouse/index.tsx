@@ -5,20 +5,13 @@ import { PageContainer } from '@ant-design/pro-components';
 import { useLocation, useQuery } from '@umijs/max';
 import { Alert, Button, Empty, Input, Modal, Spin, Table, Tag } from 'antd';
 import React, { useEffect, useMemo, useState } from 'react';
-import type { InventoryOperation } from './components/inventory-operation-modal';
-import InventoryOperationModal from './components/inventory-operation-modal';
-import InventoryOrderModal from './components/inventory-order-modal';
+import OrderForm from '../orders/order-form';
+import InventoryOutboundModal from './components/inventory-outbound-modal';
+import InventorySlotDetail from './components/inventory-slot-detail';
 import './demo-overview.css';
 import './inventory-overview.css';
 import type { SlotFilter } from './slot-model';
 import { filterSlots, normalizeSlots, SLOT_STATES, summarizeSlots } from './slot-model';
-
-const Info: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="demo-info-row">
-    <span>{label}</span>
-    <div>{children}</div>
-  </div>
-);
 
 const InventoryOverview: React.FC = () => {
   const location = useLocation();
@@ -33,12 +26,13 @@ const InventoryOverview: React.FC = () => {
   useEffect(() => {
     setSelectedKey(new URLSearchParams(location.search).get('slotCode') || undefined);
   }, [location.search]);
-  const [operation, setOperation] = useState<InventoryOperation>();
+  const [operation, setOperation] = useState<'inbound' | 'outbound'>();
   const query = useQuery({
     queryKey: ['inventory', 'slots'],
     queryFn: ({ signal }) => getSlotList({ signal }),
     retry: false,
     refetchOnWindowFocus: true,
+    refetchInterval: 15000,
   });
   const slots = useMemo(() => normalizeSlots(query.data ?? []), [query.data]);
   const skuQuery = useQuery({ queryKey: SKU_QUERY_KEY, queryFn: ({ signal }) => getSkuList({ signal }), retry: false });
@@ -47,7 +41,7 @@ const InventoryOverview: React.FC = () => {
     const sku = skuQuery.data?.find((item) => item.skuCode === code);
     return [sku?.goods, sku?.spec].filter(Boolean).join(' ') || code || '未绑定';
   };
-  const selected = slots.find((slot) => slot.key === selectedKey);
+
   const activeSlots = slots.filter((slot) => slot.hasActiveTask);
   const searched = filterSlots(slots, { keyword, sku: skuFilter, column });
   const visible = filterSlots(searched, { status: filter });
@@ -140,96 +134,7 @@ const InventoryOverview: React.FC = () => {
         <Spin spinning={query.isPending} tip="正在加载库存">
           <div className="inventory-content">
             {selectedKey ? (
-              selected ? (
-                <>
-                  <div className="demo-detail-title">
-                    <h2>格位详情 · {selected.code}</h2>
-                  </div>
-                  <div className="demo-detail-grid inventory-detail-grid">
-                    <section className="demo-detail-card">
-                      <h3>基本信息</h3>
-                      <Info label="格位号">
-                        <b>{selected.code}</b>
-                      </Info>
-                      <Info label="格位状态">
-                        <Tag color={SLOT_STATES[selected.state].color}>{selected.statusLabel}</Tag>
-                      </Info>
-                      <Info label="列">{selected.column ?? '—'}</Info>
-                      <Info label="业务层号">{selected.layer ?? '—'}</Info>
-                      <Info label="绑定品类编码">{selected.sku || '未绑定'}</Info>
-                      <Info label="商品规格">{skuLabel(selected.sku)}</Info>
-                      <Info label="在库件数">{selected.qty === undefined ? '—' : `${selected.qty} 件`}</Info>
-                      <Info label="更新时间">{selected.updated}</Info>
-                    </section>
-                    <section className="demo-detail-card">
-                      <h3>任务摘要</h3>
-                      <Info label="占用任务号">{selected.taskNo || '—'}</Info>
-                      <Info label="任务类型">{selected.taskTypeLabel}</Info>
-                      <Info label="任务阶段">{selected.taskPhaseLabel}</Info>
-                      {!selected.hasActiveTask && <p className="demo-muted">当前无在途任务</p>}
-                    </section>
-                    <section className="demo-detail-card">
-                      <h3>操作</h3>
-                      <div className="demo-detail-buttons">
-                        {selected.hasActiveTask ? (
-                          <>
-                            {selected.taskPhase === 'HELD' && selected.taskType === 'OUT' && selected.qty === 0 ? (
-                              <>
-                                <Button danger type="primary" onClick={() => setOperation('takeEmpty')}>
-                                  确认空盘离架
-                                </Button>
-                                <Button onClick={() => setOperation('returnEmpty')}>空盘回库</Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button type="primary" onClick={() => setOperation('confirmReturn')}>
-                                  {selected.taskType === 'IN' || selected.taskType === 'REPLENISH'
-                                    ? '放货完成 · 回库'
-                                    : selected.taskType === 'OUT'
-                                    ? '取货完成 · 回库'
-                                    : '完成作业 · 回库'}
-                                </Button>
-                                <Button onClick={() => setOperation('cancelTask')}>取消任务</Button>
-                              </>
-                            )}
-                          </>
-                        ) : selected.state === 'fault' ? (
-                          <>
-                            <Tag color="red">货盘故障</Tag>
-                            <Button type="primary" onClick={() => setOperation('clearFault')}>
-                              解除故障
-                            </Button>
-                          </>
-                        ) : selected.state === 'offline' ? (
-                          <>
-                            <Button type="primary" onClick={() => setOperation('inbound')}>
-                              入库
-                            </Button>
-                            <Button danger onClick={() => setOperation('fault')}>
-                              设为故障
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <Button danger type="primary" onClick={() => setOperation('outbound')}>
-                              触发出库
-                            </Button>
-                            <Button className="demo-green-button" onClick={() => setOperation('replenish')}>
-                              补货
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </section>
-                  </div>
-                </>
-              ) : (
-                !query.isPending && (
-                  <Empty description="当前列表中已无此格位">
-                    <Button onClick={() => setSelectedKey(undefined)}>返回库存总览</Button>
-                  </Empty>
-                )
-              )
+              <InventorySlotDetail key={selectedKey} code={selectedKey} skus={skuQuery.data ?? []} />
             ) : (
               <>
                 <section className="demo-sku-stats" aria-label="品类库存统计">
@@ -329,28 +234,10 @@ const InventoryOverview: React.FC = () => {
             )}
           </div>
         </Spin>
-        {operation &&
-          (operation === 'inbound' || operation === 'outbound' || operation === 'replenish' ? (
-            <InventoryOrderModal
-              intent={{
-                kind: operation === 'outbound' ? 'outbound' : 'inbound',
-                target: selected,
-                replenish: operation === 'replenish',
-              }}
-              skus={skuQuery.data ?? []}
-              onClose={() => setOperation(undefined)}
-              onSubmit={() => {
-                throw new Error('操作尚未提交：该操作接口尚未接入，未提交任何变更。');
-              }}
-            />
-          ) : (
-            <InventoryOperationModal
-              operation={operation}
-              slot={selected}
-              skus={totals.map(({ sku }) => sku)}
-              onClose={() => setOperation(undefined)}
-            />
-          ))}
+        {operation === 'inbound' && <OrderForm kind="in" onClose={() => setOperation(undefined)} />}
+        {operation === 'outbound' && (
+          <InventoryOutboundModal skus={skuQuery.data ?? []} onClose={() => setOperation(undefined)} />
+        )}
         <Modal open={tasksOpen} title="在途任务摘要" footer={null} width={980} onCancel={() => setTasksOpen(false)}>
           <Table
             rowKey="key"

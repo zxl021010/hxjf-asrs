@@ -76,7 +76,7 @@ npm run build
 - 详情：`/order-detail?type=in|out&no=...`，通过 `GET /admin/fg/task/page` 的 `orderNo` 或 `salesNo` 参数分页查询关联任务。
 - 出库提交后每 3 秒查询相关单据的在途任务，货盘到位（`HELD`）后跳转 `/warehouse?slotCode=...`。合并提交跟踪所有选中的销售单，并在当前货盘仍待处理时保持该详情页面。
 
-旧 `/wms/orders/inbound` 接口、旧订单类型及依赖该类型的闲置入库组件已移除，订单页面不再读取本地演示订单。格位详情中的放货、取货及回库操作仍沿用库存模块，后续接口接入属于该模块。
+旧 `/wms/orders/inbound` 接口、旧订单类型及依赖该类型的闲置入库组件已移除，订单页面不再读取本地演示订单。格位详情中的放货、取货及回库操作使用下面的库存接口流程。
 
 ## 目录结构
 
@@ -113,4 +113,11 @@ src/
 | `/exception` | 异常 | 异常认领、解决、重试        |
 | `/log`       | 日志 | 操作日志查看                |
 
-库存总览使用 `GET /admin/fg/slot/list`，沿用统一的 Bearer Token 和环境地址配置。列表、统计和格位详情均由该响应生成，支持按列、状态、品类筛选，以及格位号、品类编码、占用任务号搜索。刷新会重新查询后端；查询失败会提示错误，不使用演示库存替代。保留入库、出库、补货、故障处理及任务操作按钮，点击可打开操作弹窗；写入接口尚未提供，确认时明确提示未提交，不模拟成功或改写真实库存。详情和在途任务列表可正常查看。
+库存总览使用 `GET /admin/fg/slot/list`，沿用统一的 Bearer Token 和环境地址配置，列表每 15 秒刷新。支持按列、状态、品类筛选，以及格位号、品类编码、占用任务号搜索。格位详情使用 `GET /admin/fg/slot/{slotCode}/detail` 聚合查询基本信息、当前任务和最近任务。
+
+- 总览入库：创建入库单后提交；总览出库：带入待出库销售单、查询 CK- 销售单/DX- 入库单，或手动创建临时销售单并提交。创建成功但提交失败时保留单号，重试不会重复创建。按入库单出库使用 `POST /admin/fg/inbound/{orderNo}/outbound`。
+- 格位入库/补货：`POST /admin/fg/slot/{slotCode}/in`，提交 `{qty, skuCode?, orderNo?}`；格位出库：`POST /admin/fg/slot/{slotCode}/out`，提交 `{qty, docNo?}`，空盘使用 0 件。
+- 货盘处于 `HELD` 时进行取放货确认：`POST /admin/fg/capture/capture` 提交 `{slotCode, expectedQty}` 获取飞拍结果，显示盘码和计数供人工核对，然后通过 `POST /admin/fg/slot/{slotCode}/confirm` 提交 `{actualQty}` 回库。出库记录实际取走数，入库/补货记录放货后总数。识别失败可显式选择人工确认；识别结果不会自动过账。
+- 空盘整盘离架使用确认接口 `{actualQty:0, takeaway:true}`，空盘回库使用 `{actualQty:0}`。故障标记使用 `POST /admin/fg/slot/{slotCode}/fault` 的 `{mark}`，取消任务使用 `POST /admin/fg/task/{taskNo}/cancel`。
+
+格位写入前重新读取当前状态，避免提交已经变化的任务；成功后刷新库存、单据、任务和盘点缓存。没有本地模拟入账。

@@ -31,7 +31,7 @@ export function useOrderRefresh() {
   const client = useQueryClient();
   return () =>
     Promise.all(
-      [ORDER_QUERY_KEY, ['order-tasks'], SKU_QUERY_KEY, ['inventory', 'slots']].map((queryKey) =>
+      [ORDER_QUERY_KEY, ['order-tasks'], SKU_QUERY_KEY, ['inventory']].map((queryKey) =>
         client.invalidateQueries({ queryKey }),
       ),
     );

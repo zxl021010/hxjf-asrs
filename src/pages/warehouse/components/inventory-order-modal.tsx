@@ -1,211 +1,129 @@
-import { Alert, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
-import React, { useRef, useState } from 'react';
-import type { InventorySlot } from '../slot-model';
+import { getSlotDetail, slotInbound, slotOutbound, type SlotDetail } from '@/services/slot/inventoryAPI';
+import { UserModule } from '@/store/modules/user';
+import { Alert, Form, Input, InputNumber, Modal } from 'antd';
+import { useRef, useState } from 'react';
+import { useInventoryRefresh } from './use-inventory-refresh';
 
-interface OrderItem {
-  sku: string;
-  qty: number;
-}
-
-export interface OrderIntent {
-  kind: 'inbound' | 'outbound';
-  target?: InventorySlot;
-  replenish?: boolean;
-}
-interface Props {
-  intent: OrderIntent;
+export default function InventoryOrderModal({
+  detail,
+  inbound,
+  skus,
+  onClose,
+}: {
+  detail: SlotDetail;
+  inbound: boolean;
   skus: SkuAPI.FgSkuRespVO[];
   onClose: () => void;
-  onSubmit: (orderNo: string, items: OrderItem[]) => void;
-}
-const InventoryOrderModal: React.FC<Props> = ({ intent, skus, onClose, onSubmit }) => {
-  const { kind, target, replenish } = intent;
-  const inbound = kind === 'inbound';
-  const title = replenish ? '补货' : inbound ? '入库' : target ? '触发出库' : '出库';
-  const emptyOutbound = (!inbound && target?.qty === 0) || (!!target && !target.sku);
-  const product = skus.find((sku) => sku.skuCode === target?.sku);
-  const availableCapacity =
-    product?.cap !== undefined && target?.qty !== undefined ? Math.max(0, product.cap - target.qty) : undefined;
-  const maxQuantity = target ? (inbound ? availableCapacity : target.qty) : undefined;
-  const productLabel = (sku: SkuAPI.FgSkuRespVO) => [sku.goods, sku.spec].filter(Boolean).join(' ') || sku.skuCode;
+}) {
+  const slot = detail.slot;
+  const code = slot.slotCode!;
   const [form] = Form.useForm();
   const [error, setError] = useState('');
-  const submitting = useRef(false);
-  const items: OrderItem[] = Form.useWatch('items', form) ?? [];
-
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const refresh = useInventoryRefresh();
+  const product = skus.find((s) => s.skuCode === slot.skuCode);
+  const empty = !inbound && slot.qty === 0;
+  const max = inbound
+    ? product?.cap == null || slot.qty == null
+      ? undefined
+      : Math.max(0, product.cap - slot.qty)
+    : slot.qty;
   const submit = async () => {
-    if (submitting.current) return;
-    submitting.current = true;
+    if (lock.current) return;
+    lock.current = true;
     setError('');
+    const session = UserModule.token;
     try {
       const values = await form.validateFields();
-      onSubmit(values.orderNo?.trim() || '', emptyOutbound ? [{ sku: target!.sku, qty: 0 }] : values.items);
-    } catch (failure) {
-      if (failure instanceof Error) setError(failure.message);
+      setBusy(true);
+      const latest = await getSlotDetail(code);
+      if (session !== UserModule.token) return;
+      if (
+        latest.activeTask ||
+        latest.slot.status !== slot.status ||
+        latest.slot.qty !== slot.qty ||
+        latest.slot.skuCode !== slot.skuCode
+      )
+        throw new Error('格位状态已变化，请关闭后刷新重试');
+      if (inbound)
+        await slotInbound(code, {
+          qty: values.qty,
+          ...(slot.skuCode ? { skuCode: slot.skuCode } : {}),
+          ...(values.docNo?.trim() ? { orderNo: values.docNo.trim() } : {}),
+        });
+      else
+        await slotOutbound(code, { qty: values.qty, ...(values.docNo?.trim() ? { docNo: values.docNo.trim() } : {}) });
+      if (session !== UserModule.token) return;
+      await refresh();
+      onClose();
+    } catch (e) {
+      if (e instanceof Error) setError(e.message);
     } finally {
-      submitting.current = false;
+      lock.current = false;
+      setBusy(false);
     }
   };
-
   return (
     <Modal
       open
-      title={target ? `${title} · ${target.code}` : title}
-      onCancel={onClose}
       centered
-      width={560}
+      title={`${inbound ? '入库 / 补货' : '出库'} · ${code}`}
+      onCancel={() => {
+        if (!lock.current) onClose();
+      }}
       maskClosable={false}
-      className="warehouse-demo-modal"
-      footer={
-        <div className="demo-modal-actions">
-          <Button size="large" onClick={onClose}>
-            取 消
-          </Button>
-          <Button size="large" type="primary" danger={!inbound} onClick={submit}>
-            确 认
-          </Button>
-        </div>
-      }
+      closable={!busy}
+      okText={inbound ? '确认入库' : '确认出库'}
+      cancelText="取消"
+      confirmLoading={busy}
+      cancelButtonProps={{ disabled: busy }}
+      onOk={() => void submit()}
     >
-      {!target && (
-        <div className="demo-operation-heading">
-          <span>{inbound ? '📥' : '📤'}</span>
-          <h2>{title}</h2>
-        </div>
-      )}
-      {target && (
-        <div className="demo-target-summary">
-          <div>
-            <span>绑定品类</span>
-            <b>{product ? productLabel(product) : target.sku || '未绑定'}</b>
-          </div>
-          <div>
-            <span>在库件数</span>
-            <b>{target.qty ?? '—'} 件</b>
-          </div>
-          <div>
-            <span>{inbound ? '可放入件数' : '出库类型'}</span>
-            <b>
-              {inbound
-                ? availableCapacity === undefined
-                  ? '—'
-                  : `${availableCapacity} 件`
-                : emptyOutbound
-                ? '空盘出库'
-                : '按件出库'}
-            </b>
-          </div>
-        </div>
-      )}
+      <p>
+        绑定品类：{slot.skuCode || '未绑定'} · 在库：{slot.qty ?? '—'} 件
+      </p>
+      <p className="demo-muted">
+        {inbound
+          ? '填写本次放入件数，货盘到位后录入放货后总数。'
+          : empty
+          ? '空盘按 0 件出库，到端盘台后可选择离架或放回。'
+          : '填写本次取走件数，货盘到位后再确认实际取走数量。'}
+      </p>
       <Form
         form={form}
         layout="vertical"
-        initialValues={{
-          items: [
-            {
-              sku: target?.sku,
-              qty: target ? (inbound ? (target.state === 'offline' ? 0 : 1) : target.qty) : undefined,
-            },
-          ],
-        }}
-        onValuesChange={() => setError('')}
-        onFinish={submit}
+        disabled={busy}
+        initialValues={{ qty: inbound ? (slot.status === 'OFF_SHELF' ? 0 : 1) : slot.qty }}
       >
-        {!emptyOutbound && (
-          <Form.Item
-            name="orderNo"
-            label={target ? (inbound ? '入库单号' : '出库单号') : '订单编号'}
-            rules={target ? [] : [{ required: true, whitespace: true, message: '请输入订单编号' }]}
-          >
-            <Input size="large" placeholder={target ? '请输入订单编号（选填）' : '请输入订单编号'} maxLength={80} />
+        {!empty && (
+          <Form.Item name="docNo" label={inbound ? '入库单号' : '出库单号'}>
+            <Input placeholder="选填" />
           </Form.Item>
         )}
-        {!emptyOutbound && (
-          <>
-            <div className="demo-items-label">{target ? (inbound ? '入库商品' : '出库商品') : '订单商品'}</div>
-            <Form.List name="items">
-              {(fields, { add, remove }) => (
-                <>
-                  {fields.map(({ key, name, ...field }) => (
-                    <div className="demo-item-row" key={key}>
-                      <Form.Item
-                        {...field}
-                        name={[name, 'sku']}
-                        rules={[{ required: true, message: '请选择商品规格' }]}
-                      >
-                        <Select
-                          size="large"
-                          aria-label={`商品规格 ${name + 1}`}
-                          placeholder="请选择商品规格"
-                          disabled={!!target}
-                          options={skus
-                            .filter((sku) => sku.skuCode)
-                            .map((sku) => ({
-                              label: productLabel(sku),
-                              value: sku.skuCode,
-                              disabled: sku.status === 'DISABLED',
-                            }))}
-                        />
-                      </Form.Item>
-                      <Form.Item
-                        {...field}
-                        name={[name, 'qty']}
-                        rules={[
-                          { required: true, message: '请输入件数' },
-                          {
-                            validator: (_, value) =>
-                              Number.isInteger(value) &&
-                              value >= (target?.state === 'offline' && inbound ? 0 : 1) &&
-                              (maxQuantity === undefined || value <= maxQuantity)
-                                ? Promise.resolve()
-                                : Promise.reject(
-                                    new Error(
-                                      maxQuantity === undefined
-                                        ? '请输入有效整数件数'
-                                        : `请输入允许范围内的整数件数，上限 ${maxQuantity} 件`,
-                                    ),
-                                  ),
-                          },
-                        ]}
-                      >
-                        <InputNumber
-                          size="large"
-                          aria-label={`商品件数 ${name + 1}`}
-                          placeholder="件数"
-                          min={target?.state === 'offline' && inbound ? 0 : 1}
-                          max={maxQuantity}
-                          addonAfter="件"
-                        />
-                      </Form.Item>
-                      {!target && fields.length > 1 && (
-                        <Button type="text" danger aria-label={`删除商品 ${name + 1}`} onClick={() => remove(name)}>
-                          ×
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  {!target && (
-                    <Button className="demo-add-item" type="dashed" onClick={() => add({})}>
-                      ＋ 添加商品
-                    </Button>
-                  )}
-                </>
-              )}
-            </Form.List>
-            <div className="demo-order-total">
-              合计 <b>{items.reduce((sum, item) => sum + (Number(item?.qty) || 0), 0)}</b> 件
-            </div>
-          </>
-        )}
-        {target?.state === 'offline' && inbound && <p className="demo-muted">填写 0 件可将空盘重新入库。</p>}
-        {emptyOutbound && (
-          <p className="demo-muted">
-            {inbound ? '此货盘未绑定产品，本次仅将空盘回库，不增加库存。' : '货盘送到出库端后，确认离架或选择回库。'}
-          </p>
-        )}
-        {error && <Alert type="error" showIcon message={error} />}
+        <Form.Item
+          name="qty"
+          label={inbound ? '本次放入件数' : '出库件数'}
+          rules={[
+            {
+              required: true,
+              type: 'integer',
+              min: empty || slot.status === 'OFF_SHELF' ? 0 : 1,
+              max: max,
+              message: max == null ? '请输入有效整数件数' : `请输入允许范围内的整数件数，上限 ${max} 件`,
+            },
+          ]}
+        >
+          <InputNumber
+            aria-label="本次件数"
+            min={empty || slot.status === 'OFF_SHELF' ? 0 : 1}
+            max={max}
+            disabled={busy || empty}
+            style={{ width: '100%' }}
+          />
+        </Form.Item>
       </Form>
+      {error && <Alert type="error" showIcon message={error} />}
     </Modal>
   );
-};
-export default InventoryOrderModal;
+}

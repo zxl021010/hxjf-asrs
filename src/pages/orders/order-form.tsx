@@ -1,9 +1,11 @@
 import { createOrder, submitOrder } from '@/services/order/orderAPI';
 import { getSkuList, SKU_QUERY_KEY } from '@/services/sku/skuAPI';
+import { UserModule } from '@/store/modules/user';
 import { history, useQuery } from '@umijs/max';
 import { Alert, App, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
 import { useRef, useState } from 'react';
 import { useOrderRefresh } from './order-view';
+import './style.css';
 
 export default function OrderForm({ kind, onClose }: { kind: OrderAPI.Kind; onClose: () => void }) {
   const [form] = Form.useForm<OrderAPI.CreateRequest>();
@@ -27,11 +29,14 @@ export default function OrderForm({ kind, onClose }: { kind: OrderAPI.Kind; onCl
     if (submitting.current) return;
     submitting.current = true;
     setError('');
+    const session = UserModule.token;
     try {
       const values = createdNo.current ? undefined : await form.validateFields();
+      if (session !== UserModule.token) return;
       setBusy(true);
       if (!createdNo.current && values) {
         const no = await createOrder(kind, values);
+        if (session !== UserModule.token) return;
         createdNo.current = no;
         setSavedNo(no);
         void refresh();
@@ -39,6 +44,7 @@ export default function OrderForm({ kind, onClose }: { kind: OrderAPI.Kind; onCl
       const no = createdNo.current!;
       if (kind === 'in') {
         const tasks = await submitOrder(kind, no);
+        if (session !== UserModule.token) return;
         setDone({ no, tasks });
         await refresh();
       } else {
