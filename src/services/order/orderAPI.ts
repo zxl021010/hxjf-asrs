@@ -1,5 +1,6 @@
 import { request } from '@umijs/max';
 import type { ApiResponse, RequestOptions } from '../api-response';
+export { getFgTaskPage as getOrderTasks } from '../task/fgTaskAPI';
 
 export const ORDER_QUERY_KEY = ['orders'] as const;
 
@@ -112,20 +113,4 @@ export async function submitMergedOrders(kind: OrderAPI.Kind, nos: string[]): Pr
 export async function cancelOrder(kind: OrderAPI.Kind, no: string): Promise<void> {
   const response = await request<ApiResponse<boolean>>(`${orderPath(kind, no)}/cancel`, { method: 'POST' });
   if (readData(response, '取消订单失败') === false) throw new Error(response.msg || '取消订单失败');
-}
-
-export async function getOrderTasks(
-  query: OrderAPI.TaskQuery,
-  options?: RequestOptions,
-): Promise<OrderAPI.Page<OrderAPI.Task>> {
-  const response = await request<ApiResponse<OrderAPI.Page<OrderAPI.Task>>>(pageUrl('/admin/fg/task', query), {
-    ...options,
-    method: 'GET',
-  });
-  const data = readData(response, '获取订单任务失败');
-  return readPage(
-    data,
-    (task) => hasText(task?.taskNo) && hasText(task.taskType) && hasText(task.phase),
-    '订单任务数据格式异常，请重试',
-  );
 }

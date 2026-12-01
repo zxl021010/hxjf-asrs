@@ -1,0 +1,29 @@
+.skus-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  border: 1px solid #dde4ee;
+  border-radius: 14px;
+  background: #fff;
+}
+.skus-filter .ant-input-affix-wrapper {
+  width: 280px;
+}
+@media (max-width: 600px) {
+  .skus-filter {
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+  .skus-filter .ant-input-affix-wrapper {
+    width: 100%;
+    min-width: 0;
+  }
+  .skus-filter > .ant-btn {
+    min-width: 64px;
+    justify-self: start;
+  }
+}

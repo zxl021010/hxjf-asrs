@@ -4,6 +4,7 @@ import { history, useMutation, useQuery, useQueryClient } from '@umijs/max';
 import { Alert, App, Button, Input, Modal, Space, Table, Tag } from 'antd';
 import { useRef, useState } from 'react';
 import SkuForm from './sku-form';
+import './style.css';
 
 export default function SkusPage() {
   const { message } = App.useApp();
@@ -32,8 +33,10 @@ export default function SkusPage() {
         </Space>
       }
     >
-      <div className="wms-toolbar">
+      <div className="skus-filter">
+        <label htmlFor="sku-keyword">产品搜索：</label>
         <Input
+          id="sku-keyword"
           allowClear
           value={keyword}
           placeholder="搜索商品、编码、品类或规格"
@@ -41,7 +44,19 @@ export default function SkusPage() {
             setKeyword(e.target.value);
             setPage(1);
           }}
+          onPressEnter={() => setPage(1)}
         />
+        <Button type="primary" onClick={() => setPage(1)}>
+          查询
+        </Button>
+        <Button
+          onClick={() => {
+            setKeyword('');
+            setPage(1);
+          }}
+        >
+          重置
+        </Button>
       </div>
       {query.isError && (
         <Alert
