@@ -55,6 +55,12 @@ npm run build
 
 配置覆盖顺序为 `.env` → 对应环境文件 → `.env.local` → 对应环境的 `.local` 文件，后者优先。例如 `.env.development.local` 可覆盖个人开发接口，所有 `.local` 文件均不提交 Git。修改环境文件后重启开发服务器或重新构建；注入前端的配置对浏览器可见，请勿填写密钥。加载器使用 Node.js 内置的 `.env` 解析功能，遵循项目的 Node.js 22/24 要求。
 
+## 库存盘点
+
+库存盘点通过 `GET /admin/fg/stocktake/page`、`GET /admin/fg/stocktake/{roundNo}`、`GET /admin/fg/stocktake/verify/page` 和 `GET /admin/fg/slot/list` 展示真实轮次、明细、待核实项和格位，每 15 秒刷新。当前轮次和最近完成轮次的明细用于网格着色，历史轮次中仍待核实的项也可通过网格处理。
+
+“开启自动盘点”和“开始盘点”分别调用 `POST /admin/fg/stocktake/round`，提交 `mode=AUTO|MANUAL` 和当前列范围 `scope=ALL|C1|C2|C3`。单盘接口 `POST /admin/fg/stocktake/manual` 使用 `{ slotCode }`。待核实明细调用 `POST /admin/fg/stocktake/item/{id}/takeout` 生成核对任务，或调用 `POST /admin/fg/stocktake/item/{id}/ignore` 忽略差异。页面不再使用模拟盘点、随机实盘数或本地库存修正；实际核对结果与进度均由后端返回。
+
 ## 出入库记录
 
 出入库记录使用 `GET /admin/fg/task/page`，携带统一 Bearer Token。分页传入 `page`、`size`，日期筛选传入 `beginDate`、`endDate`；入库标签传 `types=IN,EMPTY_IN,REPLENISH`，出库标签传 `types=OUT`，执行中标签传 `active=true`。查询失败保留错误提示和上次同条件的结果，不回退到 mock 数据。

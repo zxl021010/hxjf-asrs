@@ -6,6 +6,15 @@
   color: #7a8aa0;
   font-size: 12px;
 }
+.stocktake-page .stocktake-manual:not(:disabled) {
+  color: #fff;
+  background: #18a866;
+  border-color: #18a866;
+}
+.stocktake-page .stocktake-scope .ant-btn {
+  border-radius: 10px;
+  height: 36px;
+}
 .count-legend span {
   display: inline-flex;
   align-items: center;
